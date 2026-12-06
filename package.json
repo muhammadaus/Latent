@@ -1,0 +1,10 @@
+{
+  "name": "latent",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Latent liquidity: discoverable, conditional selling capacity for capital that stays productive",
+  "scripts": {
+    "build": "npm --prefix contracts run build && npm --prefix agent run build",
+    "test": "npm --prefix contracts test && npm --prefix agent test"
+  }
+}

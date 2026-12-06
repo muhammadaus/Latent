@@ -1,0 +1,30 @@
+{
+  "name": "@latent/contracts",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Latent liquidity registry, selling policies, vault adapters, atomic settlement and Uniswap v4 hook",
+  "scripts": {
+    "build": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:local": "hardhat run scripts/deploy.ts",
+    "deploy:hedera": "hardhat run scripts/deploy.ts --network hederaTestnet"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-network-helpers": "^1.1.2",
+    "@nomicfoundation/hardhat-viem": "^2.1.5",
+    "@types/chai": "^4.3.20",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.20.7",
+    "chai": "^4.5.0",
+    "hardhat": "^2.30.0",
+    "mocha": "^10.8.2",
+    "solc": "^0.8.26",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3",
+    "viem": "^2.58.10"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.1.0",
+    "@uniswap/v4-core": "^1.0.2"
+  }
+}

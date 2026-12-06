@@ -1,0 +1,36 @@
+import { HardhatUserConfig, subtask } from "hardhat/config";
+import { TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD } from "hardhat/builtin-tasks/task-names";
+import "@nomicfoundation/hardhat-viem";
+import path from "node:path";
+
+const SOLC_VERSION = "0.8.26";
+
+// Use the solcjs build shipped in node_modules/solc instead of downloading a
+// native compiler. Keeps builds reproducible in sandboxed CI and offline.
+subtask(TASK_COMPILE_SOLIDITY_GET_SOLC_BUILD, async (args: { solcVersion: string }, _hre, runSuper) => {
+  if (args.solcVersion !== SOLC_VERSION) return runSuper();
+  const compilerPath = path.join(__dirname, "node_modules", "solc", "soljson.js");
+  return { compilerPath, isSolcJs: true, version: SOLC_VERSION, longVersion: `${SOLC_VERSION}+commit.8a97fa7a` };
+});
+
+const accounts = process.env.DEPLOYER_PRIVATE_KEY ? [process.env.DEPLOYER_PRIVATE_KEY] : [];
+
+const config: HardhatUserConfig = {
+  solidity: {
+    version: SOLC_VERSION,
+    settings: {
+      evmVersion: "cancun", // Uniswap v4 relies on transient storage (EIP-1153)
+      viaIR: true,
+      optimizer: { enabled: true, runs: 200 },
+    },
+  },
+  networks: {
+    hardhat: { hardfork: "cancun", allowUnlimitedContractSize: true },
+    // Hedera EVM via the Hashio JSON-RPC relay (chain id 296 = testnet)
+    hederaTestnet: { url: process.env.HEDERA_RPC_URL ?? "https://testnet.hashio.io/api", chainId: 296, accounts },
+    baseSepolia: { url: process.env.BASE_SEPOLIA_RPC_URL ?? "https://sepolia.base.org", chainId: 84532, accounts },
+  },
+  mocha: { timeout: 120_000 },
+};
+
+export default config;
