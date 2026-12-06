@@ -173,7 +173,7 @@ new pools, so a sidecar liquidity source cannot reach existing pools.
 only commitments whose on-chain seller equals the name's address; a spoofed record is flagged `SELLER_MISMATCH`.
 One L1 name points to liquidity on Hedera, Base or any EVM chain.
 
-**Live:** [`latent-demo.eth`](https://sepolia.app.ens.domains/latent-demo.eth) on Sepolia ENS points to the Guardian's seller
+**Live:** `latent-demo.eth` on Sepolia ENS points to the Guardian's seller
 account and lists commitments #2 and #3 on Hedera testnet. A name on Ethereum resolves to liquidity on Hedera, and
 both commitments are verified against the Hedera registry:
 
