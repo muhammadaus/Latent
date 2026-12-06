@@ -140,6 +140,16 @@ Sellers and agents are found by name: `latent.commitments` text records list com
 references, and every reference is verified on-chain to belong to the name's address (a spoofed record is flagged
 `SELLER_MISMATCH`). See [`ens.ts`](agent/src/ens.ts) and its [tests](agent/test/ens.test.ts).
 
+Live: `latent-demo.eth` on Sepolia ENS resolves to the Guardian's seller and lists its commitments on Hedera testnet:
+
+```text
+$ cd agent && ENS_CHAIN=sepolia LATENT_NETWORK=hederaTestnet npx tsx src/cli.ts ens latent-demo.eth
+latent-demo.eth -> 0x1c98F9a665078d76A2a5C9482d9B52Bc96703e8c
+  intent: "Sell up to 20 WETH from my vault at oracle plus a utilisation premium"
+  latent.commitments: "eip155:296:0xc76590deabbc357dc25e55bb5621d6b997f1a57b:2,3"
+  verified commitments on hederaTestnet: 2, 3
+```
+
 ## 4. Run and test
 
 ```bash

@@ -160,7 +160,7 @@ sequencer feed or Morpho market fails the on-chain checks.
 |---|---|---|
 | Run `scripts/hedera-demo.sh` (step 6). Not run from the build sandbox: Hedera hosts are blocked there. The Faucet API request body (`address`, `amount`) follows Hedera's docs as summarised by search; the docs page itself could not be fetched | Hedera track | One command, given a Faucet API token or a funded account |
 | Demo video (≤ 3 min) showing step 3, step 8 and the HCS message | Hedera, general submission | You |
-| ENS names registered on Sepolia or mainnet with `latent.commitments` records, and a live demo | ENS track | You |
+| ~~ENS name with `latent.commitments` records~~ Done: `latent-demo.eth` on Sepolia, commitments #2 and #3 verified on Hedera testnet | ENS track | Done |
 | Align ENS text-record keys with ENSIP-25/26 (agent registry / agent context). The specs could not be fetched from the build sandbox, so keys are isolated in [`agent/src/ens.ts`](agent/src/ens.ts) for a one-line change | ENS track | Check the spec, then a small change |
 | Submit the Uniswap Developer Feedback Form with the link to [`FEEDBACK.md`](FEEDBACK.md) | Uniswap track | You |
 | Verify every address in `config/base.json` and run the fork test (step 7) | Mainnet | You (needs an RPC) |

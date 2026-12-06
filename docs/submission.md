@@ -46,6 +46,10 @@ cd agent && LATENT_NETWORK=hederaTestnet npx tsx src/cli.ts book 10
 LATENT_NETWORK=hederaTestnet npx tsx src/guardian.ts
 ```
 
+```bash
+ENS_CHAIN=sepolia LATENT_NETWORK=hederaTestnet npx tsx src/cli.ts ens latent-demo.eth
+```
+
 Expected (checked from the build session at 10:00 UTC):
 
 ```text
@@ -73,10 +77,10 @@ Speak it in your own words; the lines below are a guide. Times are cumulative.
 | **2:35–2:50** | HashScan contract tab: VERIFIED, Full Match; click **Source** briefly | "All ten contracts are source-verified on HashScan, so anyone can read exactly what ran. The agent also created and funded its own Hedera account; no manual setup." |
 | **2:50–3:05** | Terminal: run the two testnet commands | "A solver sees the same thing from the command line: 25 WETH advertised, 20 executable right now, ranked by price and reliability. The Guardian re-reads the chain and holds, because the price now matches the conditions." |
 | **3:05–3:25** | Editor: `LatentLiquidityHook.sol` lines 69–95, then the terminal line `v4 swap: 10 WETH filled from latent liquidity …` from `e2e.sh` | "For Uniswap, Latent is a v4 hook. In beforeSwap it fills from a commitment first, never worse than pool spot, using flash accounting and beforeSwapReturnDelta. Locally, against the real PoolManager, a 10 ETH swap fills from latent liquidity and only the remainder hits the curve." |
-| **3:25–3:35** | Slide 5 (point at the ENS card) | "And with ENS, a seller is found by name: a text record on alice.eth lists their commitments on any chain, and each one is checked on-chain to really belong to that name." |
-| **3:35–3:50** | Slide 6 | "Latent: liquidity that stays productive until it trades. 79 passing tests, live on Hedera, and a production deploy path to Base. Thanks for watching." |
+| **3:25–3:40** | Terminal: run `ENS_CHAIN=sepolia LATENT_NETWORK=hederaTestnet npx tsx src/cli.ts ens latent-demo.eth` | "And with ENS, a seller is found by name. latent-demo.eth on Sepolia lists commitments that live on Hedera, and each one is checked on-chain to really belong to that name. Both verify." |
+| **3:40–3:55** | Slide 6 | "Latent: liquidity that stays productive until it trades. 79 passing tests, live on Hedera, and a production deploy path to Base. Thanks for watching." |
 
-If you run long, cut the 1:20–1:40 slide (slide 3) first, then the 3:25 ENS beat (it is on slide 5 anyway).
+If you run long, cut the 1:20–1:40 slide (slide 3) first, then shorten the 3:25 ENS beat to slide 5.
 
 ## 3. Form text
 
@@ -169,8 +173,20 @@ new pools, so a sidecar liquidity source cannot reach existing pools.
 only commitments whose on-chain seller equals the name's address; a spoofed record is flagged `SELLER_MISMATCH`.
 One L1 name points to liquidity on Hedera, Base or any EVM chain.
 
-Status, stated plainly: the resolution and spoofing check are covered by tests against a stubbed ENS reader; no name
-has been registered with live records yet.
+**Live:** [`latent-demo.eth`](https://sepolia.app.ens.domains/latent-demo.eth) on Sepolia ENS points to the Guardian's seller
+account and lists commitments #2 and #3 on Hedera testnet. A name on Ethereum resolves to liquidity on Hedera, and
+both commitments are verified against the Hedera registry:
+
+```text
+$ ENS_CHAIN=sepolia LATENT_NETWORK=hederaTestnet npx tsx src/cli.ts ens latent-demo.eth
+latent-demo.eth -> 0x1c98F9a665078d76A2a5C9482d9B52Bc96703e8c
+  intent: "Sell up to 20 WETH from my vault at oracle plus a utilisation premium"
+  latent.commitments: "eip155:296:0xc76590deabbc357dc25e55bb5621d6b997f1a57b:2,3"
+  verified commitments on hederaTestnet: 2, 3
+```
+
+Before the address record was changed from the registering wallet to the seller, the same name resolved to a
+different address, and the check would have rejected the commitments (`SELLER_MISMATCH`).
 
 **Feedback.**
 - There is no standard text-record key for "where this account's offers or agent endpoints live"; we chose
