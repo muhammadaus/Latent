@@ -57,6 +57,7 @@ contract LatentSettlement is ReentrancyGuard {
 
     error Rejected(bytes32 reason);
     error OnlySelf();
+    error NotDelivered(uint256 expected, uint256 received);
     error PriceAboveLimit(uint256 priceX18, uint256 maxPriceX18);
 
     constructor(LatentRegistry registry_, IPriceOracle oracle_) {
@@ -157,7 +158,12 @@ contract LatentSettlement is ReentrancyGuard {
         } else {
             quoteToken.safeTransfer(c.seller, q.quoteAmount);
         }
+        // Adapters are chosen by sellers, so never trust them to deliver: measure it.
+        IERC20 asset = IERC20(c.asset);
+        uint256 balanceBefore = asset.balanceOf(recipient);
         c.adapter.withdrawTo(c.seller, c.position, assets, recipient);
+        uint256 received = asset.balanceOf(recipient) - balanceBefore;
+        if (received < assets) revert NotDelivered(assets, received);
 
         emit Filled(id, c.seller, buyer, recipient, assets, q.quoteAmount, q.priceX18, repays);
     }
