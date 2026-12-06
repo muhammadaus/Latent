@@ -96,6 +96,34 @@ table.c td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nu
 .qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:28px}
 .qs p{margin-top:6px;color:var(--mute);font-size:15px}
 footer{background:#0a0a0a;color:#eafaf2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend b{color:var(--ink);font-weight:700}
+.sw{display:inline-block;width:22px;flex:none}
+.sw.pool{border-top:3px solid var(--amm)}
+.sw.off{height:12px;background:color-mix(in srgb,var(--em) 25%,transparent);border-top:4px solid var(--emd)}
+.sw.fill{height:12px;background:color-mix(in srgb,var(--em) 60%,transparent)}
+.sw.buy{border-top:2px dashed var(--ink)}
+.explain{position:absolute;left:14px;right:14px;top:12px;z-index:2;background:var(--ink);color:var(--bg);border-radius:6px;padding:12px 40px 12px 14px;font-size:14.5px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.25);transition:opacity .25s,transform .25s}
+.explain[hidden]{display:block;opacity:0;transform:translateY(-6px);pointer-events:none}
+.explain b{color:var(--em)}
+.explain button{position:absolute;right:6px;top:6px;width:30px;height:30px;border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer;border-radius:4px}
+.explain .k{display:block;font:700 11.5px/1 "Schibsted Grotesk",sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-bottom:5px}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.badges a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border:1.5px solid var(--ink);border-radius:999px}
+.badges a i{width:8px;height:8px;border-radius:50%;background:var(--em);box-shadow:0 0 0 3px color-mix(in srgb,var(--em) 25%,transparent)}
+.badges a i.t{background:#c9a400;box-shadow:0 0 0 3px rgba(201,164,0,.25)}
+.ints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:22px}
+.int{border:1.5px solid var(--ink);border-radius:6px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.int .st{align-self:flex-start;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--em);color:#fff}
+.int .st.t{background:#c9a400;color:#111}
+.int p{font-size:15px}
+.int dl{margin:0;font-size:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.int dt{color:var(--mute)}
+.int dd{margin:0;overflow-wrap:anywhere}
+.int code{font-size:13px}
+@media(max-width:900px){.ints{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.explain{position:fixed;left:10px;right:10px;top:auto;bottom:10px;z-index:10}.explain[hidden]{transform:translateY(8px)}}
 footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:22px}
 footer p{color:#b7c9c0;font-size:15px;margin-top:6px}
 footer a{color:#3ddc97}
@@ -135,6 +163,7 @@ footer a{color:#3ddc97}
 <nav><div class="wrap">
   <a class="mark" href="#top"><i></i>Latent</a>
   <a class="l" href="#book">Order book</a>
+  <a class="l" href="#integrations">Integrations</a>
   <a class="l" href="#live">Live on Hedera</a>
   <a class="l" href="#guardian">Guardian</a>
   <a class="l" href="#how">How it works</a>
@@ -147,9 +176,20 @@ footer a{color:#3ddc97}
     <p class="lede">Sellers offer tokens that stay in their lending vault or loan collateral. The price follows the opportunity cost of unwinding: utilisation, yield and health factor. Solvers and Uniswap v4 swaps fill from these offers before the pool.</p>
   </div>
 
+  <div class="badges" aria-label="Where each integration runs">
+    <a href="#live"><i></i>Hedera testnet: live, 10 verified contracts</a>
+    <a href="#integrations"><i></i>ENS: latent-demo.eth on Sepolia</a>
+    <a href="#integrations"><i class="t"></i>Uniswap v4 hook: tested on the real PoolManager</a>
+  </div>
   <div class="sim" id="book">
     <div class="chartbox">
-      <div class="fig"><svg id="chart" role="img" aria-label="Price to buy WETH: pool curve versus latent offers"></svg></div>
+      <div class="legend" aria-label="Chart legend">
+        <span><i class="sw pool"></i><b>Uniswap pool</b> price of the next WETH, rising as you buy</span>
+        <span><i class="sw off"></i><b>Latent offers</b> #1 vault, #2 loan collateral, at their current price</span>
+        <span><i class="sw fill"></i><b>Filled</b> by your buy</span>
+        <span><i class="sw buy"></i><b>Your buy size</b></span>
+      </div>
+      <div class="fig"><div class="explain" id="explain" role="status" aria-live="polite"><span class="k" id="exK">How to read this</span><span id="exT"></span><button type="button" id="exX" aria-label="Close explanation">×</button></div><svg id="chart" role="img" aria-label="Price to buy WETH: pool curve versus latent offers"></svg></div>
       <div class="result" id="result"></div>
     </div>
     <div class="ctrl">
@@ -182,6 +222,30 @@ footer a{color:#3ddc97}
       <ul class="clist" id="clist"></ul>
       <p class="status" id="lstatus"></p>
     </div>
+  </div>
+</div></section>
+
+<section class="band" id="integrations"><div class="wrap">
+  <h2>Where each integration runs</h2>
+  <p class="lede" style="margin-top:10px">What is deployed where, and how to check it yourself.</p>
+  <div class="ints">
+    <div class="int"><span class="st">Live · Hedera testnet</span><h3>Hedera</h3>
+      <p>The Guardian agent acts on-chain and writes every decision to the Hedera Consensus Service. The contracts are deployed through the Hashio relay.</p>
+      <dl><dt>Audit trail</dt><dd><a href="https://hashscan.io/testnet/topic/0.0.11760206">HCS topic 0.0.11760206</a></dd>
+        <dt>Agent</dt><dd><a href="https://hashscan.io/testnet/account/0.0.11760205">account 0.0.11760205</a></dd>
+        <dt>Contracts</dt><dd><a href="#live">10, verified on HashScan</a></dd>
+        <dt>Code</dt><dd><a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/agent/src/guardian.ts">guardian.ts</a>, <a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/agent/src/audit.ts">audit.ts</a></dd></dl></div>
+    <div class="int"><span class="st">Live · Sepolia ENS</span><h3>ENS</h3>
+      <p>A seller is found by name. <code>latent-demo.eth</code> points to the Guardian's seller, and its <code>latent.commitments</code> record lists offers #2 and #3 on Hedera. Each one is checked on-chain to belong to that address.</p>
+      <dl><dt>Name</dt><dd><code>latent-demo.eth</code> (Sepolia)</dd>
+        <dt>Resolves to</dt><dd><code>0x1c98…3e8c</code>, the seller on Hedera</dd>
+        <dt>Check</dt><dd><code>ENS_CHAIN=sepolia npx tsx src/cli.ts ens latent-demo.eth</code></dd>
+        <dt>Code</dt><dd><a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/agent/src/ens.ts">ens.ts</a></dd></dl></div>
+    <div class="int"><span class="st t">Tested · local v4 PoolManager</span><h3>Uniswap v4</h3>
+      <p>A <code>beforeSwap</code> hook fills a swap from latent offers first, never worse than the pool's spot price, using v4's custom accounting. It runs against Uniswap's real <code>PoolManager</code> in the test suite and the local demo. It is not on Hedera testnet; there, solvers use the same settlement contract directly.</p>
+      <dl><dt>Run</dt><dd><code>./scripts/e2e.sh</code> (step 3: v4 swap)</dd>
+        <dt>Code</dt><dd><a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/contracts/contracts/hooks/LatentLiquidityHook.sol">LatentLiquidityHook.sol</a>, <a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/contracts/test/LatentLiquidityHook.test.ts">tests</a></dd>
+        <dt>Feedback</dt><dd><a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/FEEDBACK.md">FEEDBACK.md</a></dd></dl></div>
   </div>
 </div></section>
 
@@ -224,11 +288,7 @@ footer a{color:#3ddc97}
 
 <footer class="band"><div class="wrap">
   <h2>Built for ETHGlobal Agentic Markets</h2>
-  <div class="cols">
-    <div><h3>Hedera</h3><p>Guardian agent with guardrails and an HCS audit trail; contracts deploy through the Hashio relay.</p></div>
-    <div><h3>Uniswap Foundation</h3><p>v4 hook with custom accounting, tested against the real PoolManager.</p></div>
-    <div><h3>ENS</h3><p>Sellers found by name; commitment records verified against the name's address.</p></div>
-  </div>
+  <p style="margin-top:10px">Partners: Hedera, Uniswap Foundation, ENS. <a href="#integrations">Where each integration runs</a>.</p>
   <p style="margin-top:28px">Code, tests and the step-by-step test guide: <a href="https://github.com/muhammadaus/Latent">github.com/muhammadaus/Latent</a>. Unaudited hackathon code.</p>
 </div></footer>
 
@@ -325,15 +385,16 @@ function drawChart() {
     g += `<rect x="${xs(x0)}" y="${y}" width="${xs(x0 + w) - xs(x0)}" height="${H - mB - y}" fill="var(--em)" opacity=".18"/>`;
     if (usedQ > 0) g += `<rect x="${xs(x0)}" y="${y}" width="${xs(x0 + usedQ) - xs(x0)}" height="${H - mB - y}" fill="var(--em)" opacity=".55"/>`;
     g += `<line x1="${xs(x0)}" x2="${xs(x0 + w)}" y1="${y}" y2="${y}" stroke="var(--emd)" stroke-width="4"/>`;
-    if (xs(x0 + w) - xs(x0) > 60) g += `<text x="${xs(x0) + 6}" y="${y - 8}">#${l.c.id} ${fmt(w, 1)} @ ${usd(l.q.price)}</text>`;
+    if (xs(x0 + w) - xs(x0) > 60) g += `<text x="${xs(x0) + 6}" y="${y - 8}">#${l.c.id} ${l.c.kind} ${fmt(w, 1)} @ ${usd(l.q.price)}</text>`;
+    g += `<rect x="${xs(x0)}" y="${y - 6}" width="${xs(x0 + w) - xs(x0)}" height="${H - mB - y + 6}" fill="transparent"><title>Latent offer #${l.c.id} (${l.c.kind === "vault" ? "lending vault" : "loan collateral"}): ${fmt(w, 1)} WETH executable now at ${usd(l.q.price)}${usedQ > 0 ? `; ${fmt(usedQ, 1)} WETH filled by your buy` : ""}</title></rect>`;
     x0 += w;
   }
   // pool curve (starts after latent depth used)
   let d = "";
   for (let i = 0; i <= 80; i++) { const q = (i / 80) * qMax; d += (i ? "L" : "M") + xs(q).toFixed(1) + "," + ys(marg(q)).toFixed(1); }
-  g += `<path d="${d}" fill="none" stroke="var(--amm)" stroke-width="2.5"/>`;
+  g += `<path d="${d}" fill="none" stroke="var(--amm)" stroke-width="2.5"/><path d="${d}" fill="none" stroke="transparent" stroke-width="16"><title>Uniswap pool: the price of the next WETH after buying the amount on the x-axis from the pool alone</title></path>`;
   const lq = qMax * 0.97;
-  g += `<text x="${xs(lq) - 8}" y="${ys(marg(lq)) + 4}" text-anchor="end">${W < 520 ? "Pool price" : "Uniswap pool, marginal price"}</text>`;
+  g += `<text x="${xs(lq) - 8}" y="${ys(marg(lq)) + 4}" text-anchor="end">${W < 520 ? "Pool price" : "Uniswap pool: price of the next WETH"}</text>`;
   g += `<line x1="${xs(size)}" x2="${xs(size)}" y1="${mT}" y2="${H - mB}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
   g += `<text x="${Math.min(xs(size) + 6, W - mR - 90)}" y="${mT + 4}">buy ${fmt(size, 1)}</text>`;
   if (!P.legs.length) g += `<text x="${xs(qMax / 2)}" y="${ys((yMin + yMax) / 2)}" text-anchor="middle">No latent offer priced at or below pool spot</text>`;
@@ -426,7 +487,41 @@ function cycle() {
   render();
 }
 
-for (const id of ["size", "util", "apr", "px"]) $(id).addEventListener("input", render);
+// Plain-language explanation of what the last slider move changed.
+let exTimer, prevPrem = premiumBps(DEF);
+function explain(key, html, sticky) {
+  $("exK").textContent = key; $("exT").innerHTML = html; $("explain").hidden = false;
+  clearTimeout(exTimer); if (!sticky) exTimer = setTimeout(() => { $("explain").hidden = true; }, 9000);
+}
+function explainFor(id) {
+  const size = +$("size").value, P = plan(size), saved = Math.max(0, P.allAmm - P.total);
+  const c1 = S.commits.find((c) => c.kind === "vault" && c.live) || S.commits[0];
+  const prem = premiumBps(c1.p), q1 = quote(c1), q2 = quote(S.commits[1]);
+  const pct = (b) => "+" + (b / 100).toFixed(2) + "%";
+  const changed = prem !== prevPrem ? ` Offer #1 re-prices from <b>${pct(prevPrem)}</b> to <b>${pct(prem)}</b> over the oracle.` : "";
+  prevPrem = prem;
+  if (id === "size") return explain("Buy size",
+    `Buying <b>${fmt(size, 1)} WETH</b>: ${fmt(P.latentQty, 1)} from latent offers (dark green) and ${fmt(P.ammQty, 1)} from the Uniswap pool (black line). Average price ${usd(P.total / size)}. Buying it all from the pool would cost ${usd(P.allAmm)}, so you save <b>${usd(saved)}</b>.`);
+  if (id === "util") {
+    const u = +$("util").value;
+    return explain("Vault utilisation",
+      `Borrowers are using <b>${u}%</b> of the vault, so only ${100 - u}% can be withdrawn: offer #1 can deliver at most <b>${fmt(q1.x, 1)} WETH</b> now.` +
+      (changed || (u >= 80 ? ` Above 80%, withdrawing costs the seller more, so the premium stays at ${pct(prem)}.` : ` The premium rises when utilisation reaches 80%; it is ${pct(prem)} now.`)));
+  }
+  if (id === "apr") return explain("Vault yield",
+    `The vault pays <b>${fmt(apr(), 1)}% APR</b>. Selling means giving that yield up, so from 8% APR the seller asks more.` + (changed || ` Offer #1 premium: ${pct(prem)}.`));
+  if (id === "px") {
+    const h = hf(S.coll, S.debt, oracle());
+    const c2 = !q2.ok ? `Offer #2 (loan collateral) is <b>paused</b>: selling would leave the loan's health factor below its 1.5 floor.`
+      : q2.reason === "HEALTH_RESCUE" ? `The loan is close to liquidation, so offer #2 sells collateral <b>at the oracle price</b> to repay debt: a rescue sale.`
+      : `Offer #2 (loan collateral) stays live.`;
+    return explain("ETH price",
+      `Offers are priced at oracle + premium, so they move with ETH (<b>${usd(oracle())}</b>). The loan's health factor is now <b>${isFinite(h) ? h.toFixed(2) : "n/a"}</b>. ${c2}`);
+  }
+}
+for (const id of ["size", "util", "apr", "px"]) $(id).addEventListener("input", () => { render(); explainFor(id); });
+$("exX").addEventListener("click", () => { clearTimeout(exTimer); $("explain").hidden = true; });
+explain("How to read this", `The <b>black line</b> is the Uniswap pool: each extra WETH costs more. The <b>green bars</b> are latent offers from tokens still earning in a vault or loan. Your buy fills from the cheaper offers first. <b>Drag any slider</b> to see the offers re-price.`, matchMedia("(min-width: 701px)").matches);
 $("run").addEventListener("click", cycle);
 $("drain").addEventListener("click", () => { $("util").value = 85; render(); });
 $("crash").addEventListener("click", () => { $("px").value = Math.max(1000, Math.round(+$("px").value * 0.75 / 10) * 10); render(); });
