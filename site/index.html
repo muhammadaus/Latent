@@ -53,7 +53,13 @@ svg text{font:14px "Schibsted Grotesk",sans-serif;fill:var(--ink);paint-order:st
 input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--em);background:transparent}
 input[type=range]:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
 .note{font-size:13px;color:var(--mute)}
+.hint{font-size:12.5px;color:var(--mute);margin-top:-14px}
+.ask{border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);padding:12px}
+.ask h4{margin:0;font-size:15px}
+.ask .now{font-size:22px;font-weight:800;margin:4px 0 2px}
+.ask .why{font-size:13px;color:var(--mute);margin-bottom:8px}
 .policy{width:100%;border-collapse:collapse;font-size:14px}
+.policy td:nth-child(2){text-align:right;color:var(--mute);white-space:nowrap;padding-right:8px}
 .policy td{padding:5px 0;border-bottom:1px solid var(--line)}
 .policy td:last-child{text-align:right;font-weight:700;white-space:nowrap}
 .policy tr.on td{color:var(--emd)}
@@ -195,13 +201,15 @@ footer a{color:#3ddc97}
     <div class="ctrl">
       <label for="size">Buy size <output id="sizeO"></output></label>
       <input type="range" id="size" min="1" max="40" step="0.5" value="12">
-      <label for="util">Vault utilisation <output id="utilO"></output></label>
+      <label for="util">Vault lent out (utilisation) <output id="utilO"></output></label>
+      <span class="hint">Share of the vault borrowed by others. Above 80%, the seller asks more.</span>
       <input type="range" id="util" min="0" max="95" step="1" value="40">
-      <label for="apr">Vault supply yield <output id="aprO"></output></label>
+      <label for="apr">Vault interest rate <output id="aprO"></output></label>
+      <span class="hint">What the seller earns by keeping the tokens. From 8%, the seller asks more.</span>
       <input type="range" id="apr" min="0" max="15" step="0.5" value="4">
-      <label for="px">ETH oracle price <output id="pxO"></output></label>
+      <label for="px">ETH market price (oracle) <output id="pxO"></output></label>
       <input type="range" id="px" min="1000" max="4000" step="10" value="3000">
-      <table class="policy" id="policy" aria-label="Selling policy for offer 1"></table>
+      <div class="ask" id="ask"></div>
       <p class="note">Runs in your browser with the same formulas as <a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/contracts/contracts/policies/OpportunityCostPolicy.sol">OpportunityCostPolicy.sol</a> and the solver's planner. Simulated market for exploring the policy; the live Hedera deployment is in the next section.</p>
     </div>
   </div>
@@ -431,8 +439,16 @@ function render() {
     [`Utilisation ≥ ${c1.p.kink / 100}%`, c1.p.hiU, prem === c1.p.hiU && prem !== c1.p.base],
     [`Yield ≥ ${c1.p.yThr / 100}% APR`, c1.p.hiY, prem === c1.p.hiY && prem !== c1.p.hiU && prem !== c1.p.base],
   ];
-  $("policy").innerHTML = `<caption class="note" style="text-align:left;padding-bottom:4px">Policy of offer #${c1.id} (vault)</caption>` +
-    rows.map(([k, v, on]) => `<tr class="${on ? "on" : ""}"><td>${k}</td><td>+${(v / 100).toFixed(2)}%</td></tr>`).join("");
+  const px0 = oracle(), price = (b) => usd(px0 * (1 + b / 1e4)), pc = (b) => "+" + (b / 100).toFixed(2) + "%";
+  const reason = prem === c1.p.hiY && prem !== c1.p.base ? `the vault pays ${fmt(apr(), 1)}% (8% or more): selling means giving up a high interest rate`
+    : prem === c1.p.hiU && prem !== c1.p.base ? `${$("util").value}% of the vault is lent out (80% or more): money left in it is scarce and earns more`
+    : `the vault is ${$("util").value}% lent out and pays ${fmt(apr(), 1)}%: nothing unusual`;
+  $("ask").innerHTML = `<h4>Seller's asking price, offer #${c1.id} (vault)</h4>
+    <div class="now">${price(prem)} <span style="font-size:14px;font-weight:500;color:var(--mute)">= market ${usd(px0)} ${pc(prem)}</span></div>
+    <div class="why">The extra over the market price is the <b>premium</b>: what the seller wants for giving up their vault position. Now ${pc(prem)}, because ${reason}.</div>
+    <table class="policy" aria-label="Seller's pricing rule">` +
+    [["Normally", c1.p.base, prem === c1.p.base], ["Vault 80%+ lent out", c1.p.hiU, prem === c1.p.hiU && prem !== c1.p.base], ["Vault pays 8%+ interest", c1.p.hiY, prem === c1.p.hiY && prem !== c1.p.hiU && prem !== c1.p.base]]
+      .map(([k, v, on]) => `<tr class="${on ? "on" : ""}"><td>${on ? "▶ " : ""}${k}</td><td>${pc(v)}</td><td>${price(v)}</td></tr>`).join("") + `</table>`;
   const h = hf(S.coll, S.debt, oracle());
   $("state").innerHTML = [
     [fmt(S.vaultTotal, 0) + " WETH", "in the vault"],
@@ -508,18 +524,18 @@ function explainFor(id) {
   const c1 = S.commits.find((c) => c.kind === "vault" && c.live) || S.commits[0];
   const prem = premiumBps(c1.p), q1 = quote(c1), q2 = quote(S.commits[1]);
   const pct = (b) => "+" + (b / 100).toFixed(2) + "%";
-  const changed = prem !== prevPrem ? ` Offer #1 re-prices from <b>${pct(prevPrem)}</b> to <b>${pct(prem)}</b> over the oracle.` : "";
+  const changed = prem !== prevPrem ? ` The seller's asking price changes from <b>${usd(oracle() * (1 + prevPrem / 1e4))}</b> (${pct(prevPrem)}) to <b>${usd(oracle() * (1 + prem / 1e4))}</b> (${pct(prem)} over the market price).` : "";
   prevPrem = prem;
   if (id === "size") return explain("Buy size",
     `Buying <b>${fmt(size, 1)} WETH</b>: ${fmt(P.latentQty, 1)} from latent offers (solid green) and ${fmt(P.ammQty, 1)} from the Uniswap pool (orange line). Average price ${usd(P.total / size)}. Buying it all from the pool would cost ${usd(P.allAmm)}, so you save <b>${usd(saved)}</b>.`);
   if (id === "util") {
     const u = +$("util").value;
     return explain("Vault utilisation",
-      `Borrowers are using <b>${u}%</b> of the vault, so only ${100 - u}% can be withdrawn: offer #1 can deliver at most <b>${fmt(q1.x, 1)} WETH</b> now.` +
-      (changed || (u >= 80 ? ` Above 80%, withdrawing costs the seller more, so the premium stays at ${pct(prem)}.` : ` The premium rises when utilisation reaches 80%; it is ${pct(prem)} now.`)));
+      `<b>${u}%</b> of the vault is lent out to borrowers, so only ${100 - u}% can be taken out right now: offer #1 can sell at most <b>${fmt(q1.x, 1)} WETH</b>.` +
+      (changed || (u >= 80 ? ` At 80% or more lent out, the money left in the vault is scarce and earns more, so the seller keeps asking ${pct(prem)} over the market price.` : ` Below 80% the seller asks only ${pct(prem)} over the market price. Drag past 80% to see the price step up.`)));
   }
   if (id === "apr") return explain("Vault yield",
-    `The vault pays <b>${fmt(apr(), 1)}% APR</b>. Selling means giving that yield up, so from 8% APR the seller asks more.` + (changed || ` Offer #1 premium: ${pct(prem)}.`));
+    `The vault pays <b>${fmt(apr(), 1)}% a year</b>. Selling means giving that up, so from 8% the seller asks more.` + (changed || ` Offer #1 premium: ${pct(prem)}.`));
   if (id === "px") {
     const h = hf(S.coll, S.debt, oracle());
     const c2 = !q2.ok ? `Offer #2 (loan collateral) is <b>paused</b>: selling would leave the loan's health factor below its 1.5 floor.`
