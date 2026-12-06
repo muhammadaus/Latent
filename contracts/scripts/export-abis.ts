@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const contracts = ["LatentRegistry", "LatentSettlement", "LatentLiquidityHook", "IVaultAdapter", "PoolSwapTest", "MockERC20"];
+const contracts = ["LatentRegistry", "LatentSettlement", "LatentLiquidityHook", "IVaultAdapter", "IPriceOracle", "PoolSwapTest", "MockERC20"];
 const root = path.join(__dirname, "..", "artifacts", "contracts");
 
 function find(dir: string, name: string): string | undefined {

@@ -28,3 +28,8 @@ echo; echo "== 5. Book after trading"
 npx tsx src/cli.ts book 10
 echo; echo "== 6. Another agent queries Latent over MCP"
 npx tsx scripts/mcp-smoke.ts
+echo; echo "== 7. Guardian (Hedera track): observe -> decide -> guardrails -> execute -> audit"
+npx tsx src/guardian.ts --execute
+echo; echo "== 8. Borrowers drain the vault; the guardian re-prices the now-cheap commitment"
+npx tsx scripts/stress-utilization.ts 30
+npx tsx src/guardian.ts --execute --approve

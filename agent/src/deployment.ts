@@ -15,6 +15,9 @@ export type Deployment = {
   collateralAdapter: Address;
   weth?: Address;
   usdc?: Address;
+  seller?: Address;
+  vault?: Address;
+  market?: Address;
   hook?: Address;
   swapRouter?: Address;
   poolKey?: { currency0: Address; currency1: Address; fee: number; tickSpacing: number; hooks: Address };

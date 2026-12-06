@@ -38,7 +38,8 @@ async function main() {
   const network = hre.network.name;
   const local = network === "hardhat" || network === "localhost";
   const seed = (process.env.SEED ?? (local ? "true" : "false")) === "true";
-  const [deployer, seller, borrower] = await hre.viem.getWalletClients();
+  // On public networks with a single key the deployer also plays seller and borrower in the seeded demo.
+  const [deployer, seller = deployer, borrower = deployer] = await hre.viem.getWalletClients();
   const publicClient = await hre.viem.getPublicClient();
   const wait = (hash: Hex) => publicClient.waitForTransactionReceipt({ hash });
   const out: Record<string, unknown> = { network, chainId: await publicClient.getChainId(), deployer: deployer.account.address };
