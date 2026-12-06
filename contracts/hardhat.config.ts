@@ -34,6 +34,8 @@ const config: HardhatUserConfig = {
       allowUnlimitedContractSize: true,
       // FORK_URL=<Base mainnet RPC> npx hardhat test fork/base.fork.ts
       ...(process.env.FORK_URL ? { forking: { url: process.env.FORK_URL }, chainId: 8453 } : {}),
+      // Local stand-in for Hedera testnet when testing the bootstrap's funding path
+      ...(process.env.HARDHAT_CHAIN_ID ? { chainId: Number(process.env.HARDHAT_CHAIN_ID) } : {}),
     },
     // Hedera EVM via the Hashio JSON-RPC relay (chain id 296 = testnet)
     hederaTestnet: { url: process.env.HEDERA_RPC_URL ?? "https://testnet.hashio.io/api", chainId: 296, accounts },

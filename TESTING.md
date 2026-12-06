@@ -109,19 +109,26 @@ Pre-funding checks already done from the build session (6 December 2026):
 
 ## 6. Hedera testnet (Hedera track)
 
-One command, no account to create by hand:
+One command, no account to create by hand. Fund the agent from an account you already have (any funded Hedera
+ECDSA account; it only pays, the agent gets its own key):
 
 ```bash
-HEDERA_FAUCET_TOKEN=<Hedera Portal personal access token> ./scripts/hedera-demo.sh
+read -rs HEDERA_FUNDER_KEY && export HEDERA_FUNDER_KEY   # paste the key; it is not echoed or saved in shell history
 ```
+
+```bash
+./scripts/hedera-demo.sh
+```
+
+Or, without a funded account, use the Faucet API: `HEDERA_FAUCET_TOKEN=<Hedera Portal token> ./scripts/hedera-demo.sh`.
 
 What it does ([`hedera-bootstrap.ts`](agent/scripts/hedera-bootstrap.ts), [`hedera-demo.sh`](scripts/hedera-demo.sh)):
 
 1. Generates an ECDSA key for the agent (saved to `agent/.secrets/`, git-ignored) and derives its EVM address.
 2. Funds that address with test HBAR. Hedera creates the account automatically when HBAR first arrives, so no
-   account is set up by hand. Funding source, in order: the Faucet API (`HEDERA_FAUCET_TOKEN`), any funded account
-   such as another agent's (`HEDERA_FUNDER_ID` + `HEDERA_FUNDER_KEY`), or else it prints the address for the web
-   faucet and waits.
+   account is set up by hand. Funding source, in order: the Faucet API (`HEDERA_FAUCET_TOKEN`), a funded account's key
+   (`HEDERA_FUNDER_KEY`, raw hex or the Portal's DER hex; sends 40 HBAR as a plain EVM transfer through the relay),
+   or else it prints the address for the web faucet and waits.
 3. Waits for the mirror node to show the account, then creates the HCS audit topic.
 4. Deploys and seeds the demo on Hedera testnet, runs the Guardian (hold), drains the vault, runs it again
    (re-price). Each decision line ends with `audit: hcs 0.0.<topic>#<n>`, and the script prints the HashScan link.

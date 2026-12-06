@@ -5,7 +5,8 @@
  *   2. funds that address with test HBAR (the deploy + demo costs about 17 HBAR at Dec 2026 gas prices). Hedera creates the account on first receipt
  *      ("auto account creation"), so no account has to be created by hand. Funding source, in order:
  *        a. HEDERA_FAUCET_TOKEN: Hedera Portal Faucet API (personal access token; testnet/previewnet only)
- *        b. HEDERA_FUNDER_ID + HEDERA_FUNDER_KEY: any already-funded account (e.g. another agent's) transfers HBAR
+ *        b. HEDERA_FUNDER_KEY: an already-funded ECDSA account (yours, or another agent's) sends HEDERA_FUND_HBAR
+ *           (default 40) as a plain EVM transfer through the relay; it only pays, the agent keeps its own key
  *        c. otherwise prints the address for the web faucet and waits
  *   3. waits for the mirror node to show the account id and balance
  *   4. creates the HCS topic for the Guardian's audit trail (the first signed transaction also completes the
@@ -21,7 +22,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { AccountId, Client, Hbar, PrivateKey, TopicCreateTransaction, TransferTransaction } from "@hashgraph/sdk";
+import { AccountId, Client, PrivateKey, TopicCreateTransaction } from "@hashgraph/sdk";
+import { createPublicClient, createWalletClient, defineChain, http, parseEther } from "viem";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const SECRETS = process.env.LATENT_SECRETS_DIR ?? path.join(here, "..", ".secrets");
@@ -30,6 +32,7 @@ const ENV_FILE = path.join(SECRETS, "hedera-testnet.env");
 const MIRROR = process.env.HEDERA_MIRROR_URL ?? "https://testnet.mirrornode.hedera.com";
 const FAUCET = process.env.HEDERA_FAUCET_URL ?? "https://portal.hedera.com/api/disbursement/cli";
 const MIN_HBAR = Number(process.env.HEDERA_MIN_HBAR ?? 20);
+const RPC = process.env.HEDERA_RPC_URL ?? "https://testnet.hashio.io/api";
 
 type Saved = { privateKey: `0x${string}`; evmAddress: string; accountId?: string; topicId?: string };
 
@@ -59,6 +62,15 @@ async function mirrorAccount(evm: string): Promise<{ id: string; hbar: number } 
   return { id: body.account, hbar: body.balance.balance / 1e8 };
 }
 
+/** Accepts a raw 32-byte hex key (with or without 0x) or the DER-encoded ECDSA key the Hedera Portal shows. */
+export function evmKey(input: string): `0x${string}` {
+  const hex = input.trim().replace(/^0x/i, "").toLowerCase();
+  const DER_PREFIX = "3030020100300706052b8104000a04220420"; // secp256k1 private key, PKCS#8
+  if (/^[0-9a-f]{64}$/.test(hex)) return `0x${hex}`;
+  if (hex.startsWith(DER_PREFIX) && hex.length === DER_PREFIX.length + 64) return `0x${hex.slice(DER_PREFIX.length)}`;
+  throw new Error("HEDERA_FUNDER_KEY must be an ECDSA private key: 64 hex characters, or the DER hex from the Hedera Portal");
+}
+
 async function fund(evm: string): Promise<void> {
   if (process.env.HEDERA_FAUCET_TOKEN) {
     const amount = Math.min(100, Math.max(1, Math.floor(Number(process.env.HEDERA_FAUCET_AMOUNT ?? 100))));
@@ -82,22 +94,23 @@ async function fund(evm: string): Promise<void> {
     log(`faucet sent ${body.amount ?? amount} HBAR (tx ${body.transactionId ?? "?"}; ${body.dailyQuota?.remaining ?? "?"} HBAR left today)`);
     return;
   }
-  if (process.env.HEDERA_FUNDER_ID && process.env.HEDERA_FUNDER_KEY) {
-    log(`transferring ${MIN_HBAR * 2} HBAR from ${process.env.HEDERA_FUNDER_ID} to ${evm}`);
-    const client = Client.forTestnet().setOperator(AccountId.fromString(process.env.HEDERA_FUNDER_ID), PrivateKey.fromStringECDSA(process.env.HEDERA_FUNDER_KEY));
-    try {
-      const tx = await new TransferTransaction()
-        .addHbarTransfer(AccountId.fromString(process.env.HEDERA_FUNDER_ID), new Hbar(-MIN_HBAR * 2))
-        .addHbarTransfer(AccountId.fromEvmAddress(0, 0, evm), new Hbar(MIN_HBAR * 2))
-        .execute(client);
-      await tx.getReceipt(client);
-    } finally {
-      client.close();
-    }
+  if (process.env.HEDERA_FUNDER_KEY) {
+    // Plain EVM transfer through the JSON-RPC relay (HTTPS only, no gRPC). Hedera auto-creates the account
+    // for a new EVM address when HBAR lands. The funder only pays; it never signs anything for the agent.
+    const funder = privateKeyToAccount(evmKey(process.env.HEDERA_FUNDER_KEY));
+    const chain = defineChain({ id: 296, name: "Hedera testnet", nativeCurrency: { name: "HBAR", symbol: "HBAR", decimals: 18 }, rpcUrls: { default: { http: [RPC] } } });
+    const wallet = createWalletClient({ chain, transport: http(RPC), account: funder });
+    const pc = createPublicClient({ chain, transport: http(RPC) });
+    const amount = Number(process.env.HEDERA_FUND_HBAR ?? 40);
+    log(`transferring ${amount} HBAR from ${funder.address} to ${evm} via the JSON-RPC relay`);
+    const hash = await wallet.sendTransaction({ to: evm as `0x${string}`, value: parseEther(String(amount)) });
+    const receipt = await pc.waitForTransactionReceipt({ hash });
+    if (receipt.status !== "success") throw new Error(`funding transfer ${hash} failed`);
+    log(`funding tx ${hash}`);
     return;
   }
   log(`no funding source configured. Send test HBAR to ${evm} (web faucet: https://portal.hedera.com/faucet),`);
-  log("or set HEDERA_FAUCET_TOKEN / HEDERA_FUNDER_ID+HEDERA_FUNDER_KEY. Waiting for funds...");
+  log("or set HEDERA_FAUCET_TOKEN / HEDERA_FUNDER_KEY. Waiting for funds...");
 }
 
 async function main() {

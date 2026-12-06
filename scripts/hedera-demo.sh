@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hedera testnet demo, end to end, with no manual account setup:
 #   key + funded account + HCS topic (bootstrap) -> deploy + seed -> Guardian acts on-chain and logs to HCS.
-# Funding: set HEDERA_FAUCET_TOKEN (Hedera Portal personal access token) or HEDERA_FUNDER_ID/HEDERA_FUNDER_KEY;
+# Funding: set HEDERA_FAUCET_TOKEN (Hedera Portal personal access token) or HEDERA_FUNDER_KEY (a funded ECDSA key; it only pays);
 # otherwise the bootstrap prints the generated address and waits for test HBAR.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
