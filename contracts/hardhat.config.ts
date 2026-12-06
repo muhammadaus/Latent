@@ -29,9 +29,16 @@ const config: HardhatUserConfig = {
     },
   },
   networks: {
-    hardhat: { hardfork: "cancun", allowUnlimitedContractSize: true },
+    hardhat: {
+      hardfork: "cancun",
+      allowUnlimitedContractSize: true,
+      // FORK_URL=<Base mainnet RPC> npx hardhat test fork/base.fork.ts
+      ...(process.env.FORK_URL ? { forking: { url: process.env.FORK_URL }, chainId: 8453 } : {}),
+    },
     // Hedera EVM via the Hashio JSON-RPC relay (chain id 296 = testnet)
     hederaTestnet: { url: process.env.HEDERA_RPC_URL ?? "https://testnet.hashio.io/api", chainId: 296, accounts },
+    // Production target (see config/base.json). Fork test: FORK_URL=<base rpc> npx hardhat test test/fork/*.ts
+    base: { url: process.env.BASE_RPC_URL ?? "https://mainnet.base.org", chainId: 8453, accounts },
     baseSepolia: { url: process.env.BASE_SEPOLIA_RPC_URL ?? "https://sepolia.base.org", chainId: 84532, accounts },
   },
   mocha: { timeout: 120_000 },

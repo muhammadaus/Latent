@@ -19,6 +19,10 @@ contract MockMorpho {
         isAuthorized[msg.sender][authorized] = allowed;
     }
 
+    function createMarket(MarketParams memory p) external {
+        market[_id(p)].lastUpdate = uint128(block.timestamp);
+    }
+
     function accrueInterest(MarketParams memory) external {}
 
     function supplyCollateral(MarketParams memory p, uint256 assets, address onBehalf, bytes memory) external {

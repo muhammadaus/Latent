@@ -1,0 +1,19 @@
+{
+  "_comment": "Base mainnet. Every address below must be re-verified against the issuer's docs before deploying; deploy-production.ts also checks them on-chain (code exists, decimals, fresh non-zero answers, price inside the sanity band, Morpho market exists) and aborts on any mismatch.",
+  "chainId": 8453,
+  "owner": "",
+  "sequencerUptimeFeed": "0xBCF85224fc0756B9Fa45aA7892530B47e10b6433",
+  "tokens": {
+    "WETH": "0x4200000000000000000000000000000000000006",
+    "USDC": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+  },
+  "feeds": [
+    { "token": "WETH", "aggregator": "0x71041dddad3595F9CEd3DcCFBe3D1F4b0a16Bb70", "maxAge": 1500, "_desc": "ETH / USD" },
+    { "token": "USDC", "aggregator": "0x7e860098F58bBFC8648a4311b374B1D669a2bc6B", "maxAge": 90000, "_desc": "USDC / USD" }
+  ],
+  "sanity": [
+    { "asset": "WETH", "quote": "USDC", "min": 500, "max": 20000 }
+  ],
+  "morpho": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+  "morphoMarkets": []
+}
