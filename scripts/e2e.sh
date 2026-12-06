@@ -26,3 +26,5 @@ echo; echo "== 4. Solver: buy 8 WETH latent-first with direct tryFill legs"
 npx tsx src/cli.ts buy 8 3100
 echo; echo "== 5. Book after trading"
 npx tsx src/cli.ts book 10
+echo; echo "== 6. Another agent queries Latent over MCP"
+npx tsx scripts/mcp-smoke.ts
