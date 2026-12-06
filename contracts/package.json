@@ -6,8 +6,10 @@
   "scripts": {
     "build": "hardhat compile",
     "test": "hardhat test",
-    "deploy:local": "hardhat run scripts/deploy.ts",
-    "deploy:hedera": "hardhat run scripts/deploy.ts --network hederaTestnet"
+    "deploy:hedera": "hardhat run scripts/deploy.ts --network hederaTestnet",
+    "node": "hardhat node",
+    "deploy:localhost": "hardhat run scripts/deploy.ts --network localhost",
+    "export-abis": "hardhat compile && hardhat run scripts/export-abis.ts"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-network-helpers": "^1.1.2",

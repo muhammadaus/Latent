@@ -5,3 +5,4 @@ typechain-types
 dist
 coverage
 .env
+deployments/hardhat.json
