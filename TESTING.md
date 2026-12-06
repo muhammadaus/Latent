@@ -80,22 +80,24 @@ The decision line should say `[claude]` and the rationale should cite the observ
 
 ## 6. Hedera testnet (Hedera track)
 
-1. Create a testnet ECDSA account at portal.hedera.com and fund it from the faucet.
-2. Deploy (EVM via the Hashio relay, chain 296):
-   ```bash
-   DEPLOYER_PRIVATE_KEY=0x... SEED=true npm run deploy:hedera --prefix contracts
-   ```
-3. Create the audit topic once and keep its id:
-   ```bash
-   cd agent && HEDERA_OPERATOR_ID=0.0.x HEDERA_OPERATOR_KEY=<hex> npx tsx src/guardian.ts --create-topic
-   ```
-4. Run the Guardian on Hedera with the HCS audit trail:
-   ```bash
-   LATENT_NETWORK=hederaTestnet LATENT_SELLER_KEY=0x... HEDERA_OPERATOR_ID=0.0.x HEDERA_OPERATOR_KEY=<hex> HCS_TOPIC_ID=0.0.y npx tsx src/guardian.ts --execute
-   ```
-   The last line should read `audit: hcs 0.0.y#<n>`; the message is visible on HashScan under the topic.
+One command, no account to create by hand:
 
-With one key, the seeded demo uses the deployer as seller and borrower, so `LATENT_SELLER_KEY` is the deployer key.
+```bash
+HEDERA_FAUCET_TOKEN=<Hedera Portal personal access token> ./scripts/hedera-demo.sh
+```
+
+What it does ([`hedera-bootstrap.ts`](agent/scripts/hedera-bootstrap.ts), [`hedera-demo.sh`](scripts/hedera-demo.sh)):
+
+1. Generates an ECDSA key for the agent (saved to `agent/.secrets/`, git-ignored) and derives its EVM address.
+2. Funds that address with test HBAR. Hedera creates the account automatically when HBAR first arrives, so no
+   account is set up by hand. Funding source, in order: the Faucet API (`HEDERA_FAUCET_TOKEN`), any funded account
+   such as another agent's (`HEDERA_FUNDER_ID` + `HEDERA_FUNDER_KEY`), or else it prints the address for the web
+   faucet and waits.
+3. Waits for the mirror node to show the account, then creates the HCS audit topic.
+4. Deploys and seeds the demo on Hedera testnet, runs the Guardian (hold), drains the vault, runs it again
+   (re-price). Each decision line ends with `audit: hcs 0.0.<topic>#<n>`, and the script prints the HashScan link.
+
+Re-running reuses the saved key and topic.
 
 ## 7. Base mainnet fork (production path)
 
@@ -120,7 +122,7 @@ sequencer feed or Morpho market fails the on-chain checks.
 
 | Item | Needed for | Who |
 |---|---|---|
-| Hedera testnet deploy + Guardian run with a real HCS topic (step 6) | Hedera track | You (needs a funded testnet account) |
+| Run `scripts/hedera-demo.sh` (step 6). Not run from the build sandbox: Hedera hosts are blocked there. The Faucet API request body (`address`, `amount`) follows Hedera's docs as summarised by search; the docs page itself could not be fetched | Hedera track | One command, given a Faucet API token or a funded account |
 | Demo video (≤ 3 min) showing step 3, step 8 and the HCS message | Hedera, general submission | You |
 | ENS names registered on Sepolia or mainnet with `latent.commitments` records, and a live demo | ENS track | You |
 | Align ENS text-record keys with ENSIP-25/26 (agent registry / agent context). The specs could not be fetched from the build sandbox, so keys are isolated in [`agent/src/ens.ts`](agent/src/ens.ts) for a one-line change | ENS track | Check the spec, then a small change |

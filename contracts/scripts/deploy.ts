@@ -7,7 +7,7 @@
  * Writes deployments/<network>.json for the agent.
  *
  * Usage: npx hardhat run scripts/deploy.ts --network <hardhat|localhost|hederaTestnet|baseSepolia>
- *        SEED=false to deploy core contracts only.
+ *        SEED=false to deploy core contracts only; SEED_V4=true to also seed the v4 pool on a public network.
  */
 import hre from "hardhat";
 import fs from "node:fs";
@@ -100,40 +100,44 @@ async function main() {
     await wait(await sr.write.commit([{ adapter: collateralAdapter.address, position: market.address, quoteToken: usdc.address,
       maxAssets: parseEther("5"), policy: policy.address, policyParams, expiry: 0, repayDebt: true }]));
 
-    // ---- Uniswap v4 pool with the Latent hook at a mined CREATE2 address
-    const manager = await hre.viem.deployContract("PoolManager", [deployer.account.address]);
-    const swapRouter = await hre.viem.deployContract("PoolSwapTest", [manager.address]);
-    const lpRouter = await hre.viem.deployContract("PoolModifyLiquidityTest", [manager.address]);
-    const factory = await hre.viem.deployContract("HookFactory");
-    const artifact = await hre.artifacts.readArtifact("LatentLiquidityHook");
-    const initCode = concatHex([
-      artifact.bytecode as Hex,
-      encodeAbiParameters([{ type: "address" }, { type: "address" }], [manager.address, settlement.address]),
-    ]);
-    const { salt, address: hook } = mineHookSalt(factory.address, initCode);
-    await wait(await factory.write.deploy([salt, initCode]));
+    // ---- Uniswap v4 pool (default: local only; SEED_V4=true elsewhere). The Guardian demo does not need it.
+    const withV4 = (process.env.SEED_V4 ?? (local ? "true" : "false")) === "true";
+    if (withV4) {
+      // ---- Uniswap v4 pool with the Latent hook at a mined CREATE2 address
+      const manager = await hre.viem.deployContract("PoolManager", [deployer.account.address]);
+      const swapRouter = await hre.viem.deployContract("PoolSwapTest", [manager.address]);
+      const lpRouter = await hre.viem.deployContract("PoolModifyLiquidityTest", [manager.address]);
+      const factory = await hre.viem.deployContract("HookFactory");
+      const artifact = await hre.artifacts.readArtifact("LatentLiquidityHook");
+      const initCode = concatHex([
+        artifact.bytecode as Hex,
+        encodeAbiParameters([{ type: "address" }, { type: "address" }], [manager.address, settlement.address]),
+      ]);
+      const { salt, address: hook } = mineHookSalt(factory.address, initCode);
+      await wait(await factory.write.deploy([salt, initCode]));
 
-    const wethIsToken0 = BigInt(weth.address) < BigInt(usdc.address);
-    const [currency0, currency1] = wethIsToken0 ? [weth.address, usdc.address] : [usdc.address, weth.address];
-    const poolKey = { currency0, currency1, fee: 3000, tickSpacing: 60, hooks: hook };
-    const usdcRaw = 3020n * 10n ** 6n, wethRaw = 10n ** 18n;
-    const [num, den] = wethIsToken0 ? [usdcRaw, wethRaw] : [wethRaw, usdcRaw];
-    await wait(await manager.write.initialize([poolKey, sqrtBig((num << 192n) / den)]));
-    await wait(await weth.write.mint([deployer.account.address, parseEther("1000")]));
-    await wait(await usdc.write.mint([deployer.account.address, parseUnits("10000000", 6)]));
-    await wait(await weth.write.approve([lpRouter.address, maxUint256]));
-    await wait(await usdc.write.approve([lpRouter.address, maxUint256]));
-    await wait(await lpRouter.write.modifyLiquidity([poolKey,
-      { tickLower: -887220, tickUpper: 887220, liquidityDelta: sqrtBig(parseEther("100") * parseUnits("100", 6) * 3020n), salt: `0x${"00".repeat(32)}` },
-      "0x"]));
+      const wethIsToken0 = BigInt(weth.address) < BigInt(usdc.address);
+      const [currency0, currency1] = wethIsToken0 ? [weth.address, usdc.address] : [usdc.address, weth.address];
+      const poolKey = { currency0, currency1, fee: 3000, tickSpacing: 60, hooks: hook };
+      const usdcRaw = 3020n * 10n ** 6n, wethRaw = 10n ** 18n;
+      const [num, den] = wethIsToken0 ? [usdcRaw, wethRaw] : [wethRaw, usdcRaw];
+      await wait(await manager.write.initialize([poolKey, sqrtBig((num << 192n) / den)]));
+      await wait(await weth.write.mint([deployer.account.address, parseEther("1000")]));
+      await wait(await usdc.write.mint([deployer.account.address, parseUnits("10000000", 6)]));
+      await wait(await weth.write.approve([lpRouter.address, maxUint256]));
+      await wait(await usdc.write.approve([lpRouter.address, maxUint256]));
+      await wait(await lpRouter.write.modifyLiquidity([poolKey,
+        { tickLower: -887220, tickUpper: 887220, liquidityDelta: sqrtBig(parseEther("100") * parseUnits("100", 6) * 3020n), salt: `0x${"00".repeat(32)}` },
+        "0x"]));
 
-    // Buyer funds for the demo (account #0 doubles as buyer/solver).
-    await wait(await usdc.write.mint([deployer.account.address, parseUnits("1000000", 6)]));
+      // Buyer funds for the demo (account #0 doubles as buyer/solver).
+      await wait(await usdc.write.mint([deployer.account.address, parseUnits("1000000", 6)]));
+      Object.assign(out, { poolManager: manager.address, swapRouter: swapRouter.address, hook, poolKey });
+    }
 
     Object.assign(out, {
       seller: seller.account.address,
       weth: weth.address, usdc: usdc.address, vault: vault.address, market: market.address,
-      poolManager: manager.address, swapRouter: swapRouter.address, hook, poolKey,
       commitments: ["1", "2"],
     });
   }

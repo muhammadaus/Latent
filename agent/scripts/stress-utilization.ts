@@ -1,13 +1,15 @@
-/** Demo helper: a borrower drains the seeded vault so utilisation crosses 80% (the guardian should re-price). */
+/** Demo helper (seeded mock vault only): a borrower drains the vault so utilisation crosses 80% (the guardian should re-price). */
 import { createPublicClient, createWalletClient, http, parseAbi, parseEther } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { chainFor } from "../src/chain.ts";
 import { loadDeployment } from "../src/deployment.ts";
 
 const dep = loadDeployment();
-if (dep.chainId !== 31337 || !dep.vault) throw new Error("local demo deployment only");
+if (!dep.vault) throw new Error("needs a seeded demo deployment (mock vault)");
 const chain = chainFor(dep);
-const account = privateKeyToAccount("0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a"); // hardhat #2
+const key = dep.chainId === 31337 ? "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a" /* hardhat #2 */ : process.env.LATENT_SELLER_KEY;
+if (!key) throw new Error("set LATENT_SELLER_KEY");
+const account = privateKeyToAccount(key as `0x${string}`);
 const abi = parseAbi(["function borrow(uint256)", "function utilizationBps() view returns (uint256)"]);
 const pc = createPublicClient({ chain, transport: http() });
 const wc = createWalletClient({ chain, transport: http(), account });

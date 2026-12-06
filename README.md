@@ -88,8 +88,9 @@ The **Latent Guardian** is an agent that manages a seller's latent liquidity and
    **Hedera Consensus Service** topic ([`audit.ts`](agent/src/audit.ts)), or to a local JSONL file without Hedera
    credentials.
 
-Contracts are plain EVM and deploy to Hedera testnet through the Hashio relay (chain 296). Steps:
-[TESTING.md §6](TESTING.md#6-hedera-testnet-hedera-track).
+Contracts are plain EVM and deploy to Hedera testnet through the Hashio relay (chain 296). No manual account
+setup: `./scripts/hedera-demo.sh` generates the agent's key, funds it (Hedera creates the account when HBAR first
+arrives), creates the HCS topic, deploys, and runs the Guardian. See [TESTING.md §6](TESTING.md#6-hedera-testnet-hedera-track).
 
 ### Uniswap Foundation: v4 hook
 
@@ -151,10 +152,6 @@ docs, ran the tests before every commit, and fixed failures first. The author re
   and how it was verified.
 - [`docs/ai-usage.md`](docs/ai-usage.md) logs each commit: what the author asked → what AI did → how it was
   checked, including what was **not** verified.
-
-Commits follow the style measured in
-[`ethglobalexplorer-analysis`](https://github.com/muhammadaus/ethglobalexplorer-analysis): one vertical slice per
-commit (code + tests), conventional subjects, and CI that runs the same commands the commit bodies cite.
 
 ```bash
 git log --reverse --format='%h %s'

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Hedera testnet demo, end to end, with no manual account setup:
+#   key + funded account + HCS topic (bootstrap) -> deploy + seed -> Guardian acts on-chain and logs to HCS.
+# Funding: set HEDERA_FAUCET_TOKEN (Hedera Portal personal access token) or HEDERA_FUNDER_ID/HEDERA_FUNDER_KEY;
+# otherwise the bootstrap prints the generated address and waits for test HBAR.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+cd "$ROOT/agent"
+npx tsx scripts/hedera-bootstrap.ts
+# shellcheck disable=SC1091
+source .secrets/hedera-testnet.env
+
+echo; echo "== Deploy Latent to Hedera testnet (Hashio relay, chain 296) and seed the demo positions"
+cd "$ROOT/contracts"
+SEED=true npx hardhat run scripts/deploy.ts --network hederaTestnet | head -1
+
+cd "$ROOT/agent"
+echo; echo "== Guardian: observe -> decide -> guardrails -> execute -> HCS audit"
+npx tsx src/guardian.ts --execute
+echo; echo "== Borrowers drain the vault; the Guardian re-prices"
+npx tsx scripts/stress-utilization.ts 30
+npx tsx src/guardian.ts --execute --approve
+echo; echo "Audit trail: https://hashscan.io/testnet/topic/${HCS_TOPIC_ID}"
