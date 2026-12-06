@@ -187,7 +187,7 @@ footer a{color:#3ddc97}
         <span><i class="sw pool"></i><b>Uniswap pool</b> price of the next WETH, rising as you buy</span>
         <span><i class="sw off"></i><b>Latent offers</b> #1 vault, #2 loan collateral, at their current price</span>
         <span><i class="sw fill"></i><b>Filled</b> by your buy</span>
-        <span><i class="sw buy"></i><b>Your buy size</b></span>
+        <span><i class="sw buy"></i><b>Your buy size</b> everything right of it is not bought</span>
       </div>
       <div class="fig"><div class="explain" id="explain" role="status" aria-live="polite"><span class="k" id="exK">How to read this</span><span id="exT"></span><button type="button" id="exX" aria-label="Close explanation">×</button></div><svg id="chart" role="img" aria-label="Price to buy WETH: pool curve versus latent offers"></svg></div>
       <div class="result" id="result"></div>
@@ -394,9 +394,19 @@ function drawChart() {
   for (let i = 0; i <= 80; i++) { const q = (i / 80) * qMax; d += (i ? "L" : "M") + xs(q).toFixed(1) + "," + ys(marg(q)).toFixed(1); }
   g += `<path d="${d}" fill="none" stroke="var(--pool)" stroke-width="3.5"/><path d="${d}" fill="none" stroke="transparent" stroke-width="16"><title>Uniswap pool: the price of the next WETH after buying the amount on the x-axis from the pool alone</title></path>`;
   const lq = qMax * 0.97;
-  g += `<text x="${xs(lq) - 8}" y="${ys(marg(lq)) + 4}" text-anchor="end">${W < 520 ? "Pool price" : "Uniswap pool: price of the next WETH"}</text>`;
-  g += `<line x1="${xs(size)}" x2="${xs(size)}" y1="${mT}" y2="${H - mB}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
-  g += `<text x="${Math.min(xs(size) + 6, W - mR - 90)}" y="${mT + 4}">buy ${fmt(size, 1)}</text>`;
+  if (size < qMax * 0.6) g += `<text x="${xs(lq) - 8}" y="${ys(marg(lq)) + 4}" text-anchor="end">${W < 520 ? "Pool price" : "Uniswap pool: price of the next WETH"}</text>`;
+  // Past the buy size nothing is bought: dim it. At the buy size, compare pool-only vs with-Latent prices.
+  const xb = xs(Math.min(size, qMax)), poolAvg = P.allAmm / size, latAvg = P.total / size, poolLast = marg(Math.min(size, qMax));
+  g += `<rect x="${xb}" y="${mT}" width="${W - mR - xb}" height="${H - mT - mB}" fill="var(--bg)" opacity=".55"><title>Not bought: beyond your buy size</title></rect>`;
+  g += `<line x1="${xb}" x2="${xb}" y1="${mT}" y2="${H - mB}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+  const right = xb < W - mR - 230, ax = right ? xb + 10 : xb - 10, anc = right ? "start" : "end";
+  g += `<text x="${ax}" y="${mT + 14}" text-anchor="${anc}" font-weight="700">your buy: ${fmt(size, 1)} WETH</text>`;
+  g += `<circle cx="${xb}" cy="${ys(poolLast)}" r="6" fill="var(--pool)" stroke="var(--bg)" stroke-width="2"/>`;
+  g += `<text x="${ax}" y="${ys(poolLast) - 6}" text-anchor="${anc}">pool only: last WETH ${usd(poolLast)}, average ${usd(poolAvg)}</text>`;
+  if (P.latentQty > 0) {
+    g += `<circle cx="${xb}" cy="${ys(latAvg)}" r="6" fill="var(--off)" stroke="var(--bg)" stroke-width="2"/>`;
+    g += `<line x1="${xb}" x2="${xb + (right ? 6 : -6)}" y1="${ys(latAvg)}" y2="${ys(latAvg) - 30}" stroke="var(--off)" stroke-width="2"/><text x="${ax}" y="${ys(latAvg) - 34}" text-anchor="${anc}" font-weight="700">with Latent: average ${usd(latAvg)}</text>`;
+  }
   if (!P.legs.length) g += `<text x="${xs(qMax / 2)}" y="${ys((yMin + yMax) / 2)}" text-anchor="middle">No latent offer priced at or below pool spot</text>`;
   s.innerHTML = g;
 }
@@ -521,7 +531,7 @@ function explainFor(id) {
 }
 for (const id of ["size", "util", "apr", "px"]) $(id).addEventListener("input", () => { render(); explainFor(id); });
 $("exX").addEventListener("click", () => { clearTimeout(exTimer); $("explain").hidden = true; });
-explain("How to read this", `The <b>orange line</b> is the Uniswap pool: each extra WETH costs more. The <b>green bars</b> are latent offers from tokens still earning in a vault or loan. Your buy fills from the cheaper offers first. <b>Drag any slider</b> to see the offers re-price.`, matchMedia("(min-width: 701px)").matches);
+explain("How to read this", `The <b>orange line</b> is the Uniswap pool: each extra WETH costs more. The <b>green bars</b> are latent offers from tokens still earning in a vault or loan. Your buy (dashed line) takes the cheaper green offers first; the two dots compare your average price with buying from the pool alone. <b>Drag any slider</b> to see the offers re-price.`, matchMedia("(min-width: 701px)").matches);
 $("run").addEventListener("click", cycle);
 $("drain").addEventListener("click", () => { $("util").value = 85; render(); });
 $("crash").addEventListener("click", () => { $("px").value = Math.max(1000, Math.round(+$("px").value * 0.75 / 10) * 10); render(); });
