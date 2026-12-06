@@ -19,6 +19,10 @@ cd "$ROOT/agent"
 echo; echo "== Guardian: observe -> decide -> guardrails -> execute -> HCS audit"
 npx tsx src/guardian.ts --execute
 echo; echo "== Borrowers drain the vault; the Guardian re-prices"
-npx tsx scripts/stress-utilization.ts 30
+npx tsx scripts/stress-utilization.ts 45
 npx tsx src/guardian.ts --execute --approve
-echo; echo "Audit trail: https://hashscan.io/testnet/topic/${HCS_TOPIC_ID}"
+if [ -n "${HCS_TOPIC_ID:-}" ]; then
+  echo; echo "Audit trail: https://hashscan.io/testnet/topic/${HCS_TOPIC_ID}"
+else
+  echo; echo "Audit trail: agent/audit/decisions.jsonl (no HCS topic: see the bootstrap warning above)"
+fi

@@ -2,7 +2,7 @@
 /**
  * Sets up everything the Hedera demo needs, with no manual account creation:
  *   1. generates an ECDSA key (or reuses the saved one) -> EVM address
- *   2. funds that address with test HBAR. Hedera creates the account on first receipt
+ *   2. funds that address with test HBAR (the deploy + demo costs about 17 HBAR at Dec 2026 gas prices). Hedera creates the account on first receipt
  *      ("auto account creation"), so no account has to be created by hand. Funding source, in order:
  *        a. HEDERA_FAUCET_TOKEN: Hedera Portal Faucet API (personal access token; testnet/previewnet only)
  *        b. HEDERA_FUNDER_ID + HEDERA_FUNDER_KEY: any already-funded account (e.g. another agent's) transfers HBAR
@@ -24,7 +24,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { AccountId, Client, Hbar, PrivateKey, TopicCreateTransaction, TransferTransaction } from "@hashgraph/sdk";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SECRETS = path.join(here, "..", ".secrets");
+const SECRETS = process.env.LATENT_SECRETS_DIR ?? path.join(here, "..", ".secrets");
 const KEY_FILE = path.join(SECRETS, "hedera-testnet.json");
 const ENV_FILE = path.join(SECRETS, "hedera-testnet.env");
 const MIRROR = process.env.HEDERA_MIRROR_URL ?? "https://testnet.mirrornode.hedera.com";
@@ -66,9 +66,20 @@ async function fund(evm: string): Promise<void> {
     const res = await fetch(FAUCET, {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${process.env.HEDERA_FAUCET_TOKEN}` },
-      body: JSON.stringify({ address: evm, amount }),
+      body: JSON.stringify({ address: evm, amount, network: "testnet" }),
     });
-    if (!res.ok) throw new Error(`faucet API ${res.status}: ${await res.text()}`);
+    if (!res.ok) {
+      const hint: Record<number, string> = {
+        400: "request body rejected (amount must be a whole number 1-100)",
+        403: "token missing, malformed or revoked: check HEDERA_FAUCET_TOKEN in the Hedera Portal",
+        422: "address invalid or already funded in the last 24 hours (one funding per address per day)",
+        429: "this Portal account used its 100 HBAR for the last 24 hours",
+        500: "transfer failed on Hedera's side: retry in a minute",
+      };
+      throw new Error(`faucet API ${res.status}: ${hint[res.status] ?? (await res.text()).slice(0, 200)}`);
+    }
+    const body = (await res.json().catch(() => ({}))) as { amount?: number; transactionId?: string; dailyQuota?: { remaining?: number } };
+    log(`faucet sent ${body.amount ?? amount} HBAR (tx ${body.transactionId ?? "?"}; ${body.dailyQuota?.remaining ?? "?"} HBAR left today)`);
     return;
   }
   if (process.env.HEDERA_FUNDER_ID && process.env.HEDERA_FUNDER_KEY) {
@@ -111,6 +122,9 @@ async function main() {
       const receipt = await (await new TopicCreateTransaction().setTopicMemo("Latent guardian decisions").execute(client)).getReceipt(client);
       s.topicId = receipt.topicId!.toString();
       log(`created HCS topic ${s.topicId}: https://hashscan.io/testnet/topic/${s.topicId}`);
+    } catch (e) {
+      // HCS goes over gRPC to consensus nodes; some networks block it. Continue: the Guardian then logs locally.
+      log(`WARNING: could not create the HCS topic (${(e as Error).message.split("\n")[0]}). Continuing; decisions will be logged to agent/audit/decisions.jsonl. Re-run this script on a network that allows gRPC to Hedera nodes to add the topic.`);
     } finally {
       client.close();
     }
@@ -124,7 +138,7 @@ async function main() {
     `export HEDERA_NETWORK=testnet`,
     `export HEDERA_OPERATOR_ID=${acct.id}`,
     `export HEDERA_OPERATOR_KEY=${keyHex}`,
-    `export HCS_TOPIC_ID=${process.env.HCS_TOPIC_ID ?? s.topicId}`,
+    ...(process.env.HCS_TOPIC_ID ?? s.topicId ? [`export HCS_TOPIC_ID=${process.env.HCS_TOPIC_ID ?? s.topicId}`] : []),
     "",
   ].join("\n"), { mode: 0o600 });
   log(`wrote ${path.relative(process.cwd(), ENV_FILE)}`);

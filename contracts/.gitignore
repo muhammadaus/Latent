@@ -7,3 +7,4 @@ coverage
 .env
 deployments/hardhat.json
 deployments/localhost.json
+deployments/rehearsal.json

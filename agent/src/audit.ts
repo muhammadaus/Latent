@@ -25,9 +25,11 @@ export function hcsConfigured(): boolean {
 }
 
 function hederaClient(): Client {
+  // Parse credentials before opening any connection, so a bad key cannot leak an open client.
+  const id = AccountId.fromString(process.env.HEDERA_OPERATOR_ID!);
+  const key = PrivateKey.fromStringECDSA(process.env.HEDERA_OPERATOR_KEY!);
   const client = process.env.HEDERA_NETWORK === "mainnet" ? Client.forMainnet() : Client.forTestnet();
-  client.setOperator(AccountId.fromString(process.env.HEDERA_OPERATOR_ID!), PrivateKey.fromStringECDSA(process.env.HEDERA_OPERATOR_KEY!));
-  return client;
+  return client.setOperator(id, key).setRequestTimeout(30_000).setMaxAttempts(3);
 }
 
 /** Creates a topic for the guardian's log (run once; put the id in HCS_TOPIC_ID). */
@@ -39,21 +41,35 @@ export async function createAuditTopic(memo = "Latent guardian decisions"): Prom
 }
 
 export async function recordDecision(record: AuditRecord): Promise<AuditReceipt> {
-  const message = toJson(record);
   if (hcsConfigured() && process.env.HCS_TOPIC_ID) {
-    const client = hederaClient();
     try {
-      const response = await new TopicMessageSubmitTransaction()
-        .setTopicId(TopicId.fromString(process.env.HCS_TOPIC_ID))
-        .setMessage(message.length > 1024 ? message.slice(0, 1021) + "..." : message) // one HCS chunk
-        .execute(client);
-      const receipt = await response.getReceipt(client);
-      return { sink: "hcs", ref: `${process.env.HCS_TOPIC_ID}#${receipt.topicSequenceNumber?.toString()}` };
-    } finally {
-      client.close();
+      return await submitToHcs(toJson(record), process.env.HCS_TOPIC_ID);
+    } catch (e) {
+      // Never lose a decision because the audit sink is down: keep it locally with the reason.
+      const reason = e instanceof Error ? e.message.split("\n")[0] : String(e);
+      const receipt = appendLocal({ ...record, hcsError: reason });
+      return { ...receipt, ref: `${receipt.ref} (HCS failed: ${reason.slice(0, 120)})` };
     }
   }
+  return appendLocal(record);
+}
+
+async function submitToHcs(message: string, topicId: string): Promise<AuditReceipt> {
+  const client = hederaClient();
+  try {
+    const response = await new TopicMessageSubmitTransaction()
+      .setTopicId(TopicId.fromString(topicId))
+      .setMessage(message.length > 1024 ? message.slice(0, 1021) + "..." : message) // one HCS chunk
+      .execute(client);
+    const receipt = await response.getReceipt(client);
+    return { sink: "hcs", ref: `${topicId}#${receipt.topicSequenceNumber?.toString()}` };
+  } finally {
+    client.close();
+  }
+}
+
+function appendLocal(record: Record<string, unknown>): AuditReceipt {
   fs.mkdirSync(path.dirname(LOCAL_AUDIT_FILE), { recursive: true });
-  fs.appendFileSync(LOCAL_AUDIT_FILE, message + "\n");
+  fs.appendFileSync(LOCAL_AUDIT_FILE, toJson(record) + "\n");
   return { sink: "file", ref: path.relative(process.cwd(), LOCAL_AUDIT_FILE) };
 }

@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT/contracts"
 
-npx hardhat node --port 8545 > /tmp/latent-node.log 2>&1 &
+./node_modules/.bin/hardhat node --port 8545 > /tmp/latent-node.log 2>&1 &
 NODE_PID=$!
 trap 'kill $NODE_PID 2>/dev/null || true' EXIT
 for _ in $(seq 1 60); do

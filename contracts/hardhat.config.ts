@@ -37,6 +37,8 @@ const config: HardhatUserConfig = {
     },
     // Hedera EVM via the Hashio JSON-RPC relay (chain id 296 = testnet)
     hederaTestnet: { url: process.env.HEDERA_RPC_URL ?? "https://testnet.hashio.io/api", chainId: 296, accounts },
+    // Dress rehearsal of the Hedera path on a local node: one key, no v4 seeding (scripts/rehearse-hedera.sh)
+    rehearsal: { url: "http://127.0.0.1:8545", chainId: 31337, accounts },
     // Production target (see config/base.json). Fork test: FORK_URL=<base rpc> npx hardhat test test/fork/*.ts
     base: { url: process.env.BASE_RPC_URL ?? "https://mainnet.base.org", chainId: 8453, accounts },
     baseSepolia: { url: process.env.BASE_SEPOLIA_RPC_URL ?? "https://sepolia.base.org", chainId: 84532, accounts },

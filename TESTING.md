@@ -78,6 +78,35 @@ cd agent && ANTHROPIC_API_KEY=sk-... npx tsx src/guardian.ts
 
 The decision line should say `[claude]` and the rationale should cite the observed numbers. Dry run by default.
 
+## 5b. Before funding anything: rehearse the Hedera path locally
+
+```bash
+./scripts/rehearse-hedera.sh
+```
+
+Runs exactly what `hedera-demo.sh` runs on Hedera (one key as deployer, seller and borrower; no v4 pool), on a
+local node, then prices the gas at Hedera testnet's live gas price. Expected:
+
+```text
+decision [rules]: hold
+vault utilisation now 85%
+decision [rules]: commit revoke #1 vault 20.0000 WETH @ +50bps
+27 transactions, all succeeded; 9250789 gas in total; largest single tx 1399540 gas (Hedera per-tx limit 15,000,000)
+at 1840000000000 weibar/gas (live from Hashio): ≈ 17.02 HBAR
+```
+
+Pre-funding checks already done from the build session (6 December 2026):
+
+| Check | Result |
+|---|---|
+| Hashio relay | chain id 296, gas price 1,840,000,000,000 weibar |
+| Every contract the demo deploys, simulated on testnet (`eth_estimateGas`) | all 10 accepted; ≈ 14 HBAR of creations |
+| Contract sizes vs the 24 KB limit | largest 6.1 KB in the Hedera demo (PoolManager 17 KB, local only) |
+| Mirror node | account format as the bootstrap expects; 404 for a new address |
+| Faucet API request body | matches Hedera's docs (`address`, `amount`, `network`); bootstrap tested against a stand-in for every documented status |
+| HCS audit trail | **not testable from the build sandbox** (gRPC blocked); falls back to the local file with the error if it fails |
+| Cost | ≈ 17 HBAR for the whole demo, ≈ 34 with headroom; one faucet call gives 100 |
+
 ## 6. Hedera testnet (Hedera track)
 
 One command, no account to create by hand:
