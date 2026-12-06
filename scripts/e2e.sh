@@ -3,6 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT/contracts"
+if curl -s -o /dev/null http://127.0.0.1:8545; then echo "port 8545 is busy: stop the other node first (it would be reused silently)" >&2; exit 1; fi
 
 ./node_modules/.bin/hardhat node --port 8545 > /tmp/latent-node.log 2>&1 &
 NODE_PID=$!
