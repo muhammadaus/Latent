@@ -1,7 +1,9 @@
-# AI usage log
+# AI usage log (build history)
 
-This file is updated with every commit that used AI assistance. It records *what* the AI did, *what the
-human decided*, and *how the output was verified*, so judges can audit the commit history.
+How Latent was built with Claude Code, one row per commit. Each row records *what the human decided*, *what the
+AI produced*, and *how the output was verified*, so the commit history can be audited. This is a history log, not a
+status page: current status and limitations are in the README (§4), and the summary of the build process is in
+README §6.
 
 | # | Commit scope | Human direction | AI contribution | Verification |
 |---|---|---|---|---|
@@ -19,3 +21,4 @@ human decided*, and *how the output was verified*, so judges can audit the commi
 | 12 | `feat(ens)` | Chose ENS as the human-readable, chain-agnostic handle for sellers and agents; required an anti-spoofing rule | Designed the `latent.commitments` / `latent.intent` text-record format (CAIP-style refs), resolver multicall builder, seller verification, reverse labels, CLI commands | `npm test` — 17 passing (incl. SELLER_MISMATCH spoof case); live mainnet lookups need `ENS_RPC_URL` and were not run in the sandbox |
 | 13 | `feat(mcp)` | Wanted Latent to be "a source other agents query" for the Agentic Markets theme; required execution to be opt-in | Wrote the MCP server (4 read-only tools + gated `latent_execute_buy`) and an MCP client smoke test added to the e2e script | `scripts/e2e.sh` step 6: tools listed, `latent_book` and `latent_plan_buy` answered from the live chain |
 | 14 | `ci` | Asked for checks that a fresh clone can reproduce, following the CI separation the finalist analysis recommends | Wrote the three-job workflow (contracts / agent / e2e), all offline, no secrets | Each job's commands were run locally in this session: 40 contract tests, 17 agent tests (+1 skipped), e2e script |
+| 15 | `docs` | Required the README to explain how AI was used to *build* the project (the first draft described AI inside the product; the author asked for it to be rewritten and the commit amended), follow the finalist-analysis README order, and be explicit about what was not verified | Wrote README (outcome → demo → build map → run → limitations → sponsors → AI build process → commit practice), architecture diagrams/decision table, LICENSE | Test counts, demo output, analysis statistics and the "wrong/blocked/redirected" events copied from this session's command output and the analysis report, not estimated |
