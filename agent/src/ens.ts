@@ -45,7 +45,7 @@ export function parseCommitmentRefs(record: string): CommitmentRef[] {
   return refs;
 }
 
-export type ResolvedSeller = { name: string; address: Address; refs: CommitmentRef[]; intent?: string };
+export type ResolvedSeller = { name: string; address: Address; refs: CommitmentRef[]; intent?: string; rawCommitments?: string };
 
 export async function resolveSeller(ens: EnsReader, name: string): Promise<ResolvedSeller | null> {
   const normalized = normalize(name);
@@ -55,7 +55,7 @@ export async function resolveSeller(ens: EnsReader, name: string): Promise<Resol
     ens.getEnsText({ name: normalized, key: COMMITMENTS_KEY }),
     ens.getEnsText({ name: normalized, key: INTENT_KEY }),
   ]);
-  return { name: normalized, address, refs: record ? parseCommitmentRefs(record) : [], intent: intent ?? undefined };
+  return { name: normalized, address, refs: record ? parseCommitmentRefs(record) : [], intent: intent ?? undefined, rawCommitments: record ?? undefined };
 }
 
 /**

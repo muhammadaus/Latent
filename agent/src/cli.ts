@@ -13,7 +13,7 @@
 import { createPublicClient, formatEther, formatUnits, http, parseEther, parseUnits } from "viem";
 import { mainnet, sepolia } from "viem/chains";
 import { latentRegistryAbi } from "./abis.ts";
-import { publishRecordsCalldata, resolveSeller, verifiedRefs } from "./ens.ts";
+import { COMMITMENTS_KEY, publishRecordsCalldata, resolveSeller, verifiedRefs } from "./ens.ts";
 import { loadDeployment } from "./deployment.ts";
 import { clients } from "./chain.ts";
 import { loadBook, plan } from "./book.ts";
@@ -53,6 +53,11 @@ async function main() {
     console.log(`${seller.name} -> ${seller.address}${seller.intent ? `\n  intent: "${seller.intent}"` : ""}`);
     const { verified, rejected } = await verifiedRefs(seller, dep.chainId, dep.registry, async (id) =>
       (await pc.readContract({ address: dep.registry, abi: latentRegistryAbi, functionName: "getCommitment", args: [id] })).seller);
+    console.log(`  ${COMMITMENTS_KEY}: ${seller.rawCommitments === undefined ? "(not set)" : JSON.stringify(seller.rawCommitments)}`);
+    if (seller.rawCommitments && seller.refs.length === 0)
+      console.log(`  no valid reference: expected eip155:<chainId>:<registry 0x…40 hex>:<ids>, e.g. eip155:${dep.chainId}:${dep.registry}:2,3`);
+    const elsewhere = seller.refs.filter((r) => r.chainId !== dep.chainId || r.registry.toLowerCase() !== dep.registry.toLowerCase());
+    if (elsewhere.length) console.log(`  ${elsewhere.length} reference(s) to another chain or registry (this deployment: chain ${dep.chainId}, ${dep.registry})`);
     console.log(`  verified commitments on ${dep.network}: ${verified.join(", ") || "none"}`);
     rejected.forEach((r) => console.log(`  rejected #${r.id}: ${r.reason}`));
     return;
