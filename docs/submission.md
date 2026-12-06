@@ -186,7 +186,7 @@ funded and ran the live Hedera demo, and recorded the video. **Claude** generate
 repo: `contracts/` (Solidity, tests, deploy and verification scripts), `agent/` (TypeScript), `scripts/`, `site/`,
 `docs/` and the Markdown files, running the test suite before each commit.
 
-- Every prompt and planning artifact: [`docs/prompts.md`](prompts.md).
+- The specification and planning artifacts: [`docs/prompts.md`](prompts.md).
 - Per commit, what was asked, what the AI did, and how it was verified: [`docs/ai-usage.md`](ai-usage.md).
 - Every commit carries a `Co-Authored-By: Claude` trailer and a session link.
 - New vs reused: all code in the repo is new. Libraries used unmodified via npm: Uniswap `v4-core`, OpenZeppelin,

@@ -179,7 +179,7 @@ each step and redirected the work, funded and ran the live Hedera demo, and reco
 code and docs in this repo: `contracts/` (Solidity, tests, scripts), `agent/` (TypeScript), `scripts/`, `site/`,
 and the Markdown files, running the tests before each commit.
 
-- **Prompts and planning:** [`docs/prompts.md`](docs/prompts.md) lists every instruction the author gave, in order.
+- **Prompts and planning:** [`docs/prompts.md`](docs/prompts.md) the author's original specification, verbatim.
 - **Per commit:** [`docs/ai-usage.md`](docs/ai-usage.md) maps prompt → what AI did → how it was checked (including
   what was **not** verified). Every commit carries `Co-Authored-By: Claude` and a session link.
 - **New vs reused:** all code in this repo is new for the hackathon. Reused, unmodified, via npm: Uniswap

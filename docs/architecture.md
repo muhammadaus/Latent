@@ -6,7 +6,7 @@
 flowchart LR
   subgraph Seller["Seller (human or agent)"]
     NL["Plain-language intent"] -->|Claude + guardrails| POL["Policy params"]
-    POL -->|commit()| REG
+    POL -->|"commit()"| REG
     ENSN["alice.eth<br/>latent.commitments"] -.advertises.-> REG
   end
   subgraph Productive["Productive capital (never moved at commit time)"]
