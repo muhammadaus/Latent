@@ -143,6 +143,7 @@ async function main() {
   }
 
   const file = path.join(__dirname, "..", "deployments", `${network}.json`);
+  fs.mkdirSync(path.dirname(file), { recursive: true }); // absent in a fresh clone (git-ignored output)
   fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
   console.log(`Latent deployed on ${network} -> ${path.relative(process.cwd(), file)}`);
   console.table(Object.fromEntries(Object.entries(out).filter(([, v]) => typeof v === "string")));
