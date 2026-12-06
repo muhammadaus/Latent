@@ -13,7 +13,7 @@
    COLOUR white, emerald #00a86b field, pale pink #ffd6e0 field, black; night #04140d
    TYPE Schibsted Grotesk 800 for titles, Schibsted Grotesk text
    LAYOUT laptop: chart 2/3 + controls 1/3 under a modest title; phone: title, chart, controls */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0a0a0a,#eafaf2);--mute:light-dark(#4a5350,#9fb8ad);--em:#00a86b;--emd:light-dark(#007a4e,#3ddc97);--pink:light-dark(#ffd6e0,#3a1621);--line:light-dark(#d9dedc,#1d3a2d);--card:light-dark(#f4f7f5,#0a2118);--amm:light-dark(#0a0a0a,#eafaf2)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0a0a0a,#eafaf2);--mute:light-dark(#4a5350,#9fb8ad);--em:#00a86b;--emd:light-dark(#007a4e,#3ddc97);--pink:light-dark(#ffd6e0,#3a1621);--line:light-dark(#d9dedc,#1d3a2d);--card:light-dark(#f4f7f5,#0a2118);--amm:light-dark(#0a0a0a,#eafaf2);--pool:light-dark(#e8590c,#ff8a4c);--off:light-dark(#00a86b,#3ddc97)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:72px}
@@ -100,9 +100,9 @@ footer{background:#0a0a0a;color:#eafaf2}
 .legend span{display:inline-flex;align-items:center;gap:7px}
 .legend b{color:var(--ink);font-weight:700}
 .sw{display:inline-block;width:22px;flex:none}
-.sw.pool{border-top:3px solid var(--amm)}
-.sw.off{height:12px;background:color-mix(in srgb,var(--em) 25%,transparent);border-top:4px solid var(--emd)}
-.sw.fill{height:12px;background:color-mix(in srgb,var(--em) 60%,transparent)}
+.sw.pool{border-top:4px solid var(--pool)}
+.sw.off{height:12px;background:color-mix(in srgb,var(--off) 30%,transparent);border-top:6px solid var(--off)}
+.sw.fill{height:12px;background:var(--off)}
 .sw.buy{border-top:2px dashed var(--ink)}
 .explain{position:absolute;left:14px;right:14px;top:12px;z-index:2;background:var(--ink);color:var(--bg);border-radius:6px;padding:12px 40px 12px 14px;font-size:14.5px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.25);transition:opacity .25s,transform .25s}
 .explain[hidden]{display:block;opacity:0;transform:translateY(-6px);pointer-events:none}
@@ -382,9 +382,9 @@ function drawChart() {
   for (const l of P.legs) {
     const w = l.q.x, y = ys(l.q.price);
     const usedQ = (P.used.find((u) => u.id === l.c.id) || { qty: 0 }).qty;
-    g += `<rect x="${xs(x0)}" y="${y}" width="${xs(x0 + w) - xs(x0)}" height="${H - mB - y}" fill="var(--em)" opacity=".18"/>`;
-    if (usedQ > 0) g += `<rect x="${xs(x0)}" y="${y}" width="${xs(x0 + usedQ) - xs(x0)}" height="${H - mB - y}" fill="var(--em)" opacity=".55"/>`;
-    g += `<line x1="${xs(x0)}" x2="${xs(x0 + w)}" y1="${y}" y2="${y}" stroke="var(--emd)" stroke-width="4"/>`;
+    g += `<rect x="${xs(x0)}" y="${y}" width="${xs(x0 + w) - xs(x0)}" height="${H - mB - y}" fill="var(--off)" opacity=".3"/>`;
+    if (usedQ > 0) g += `<rect x="${xs(x0)}" y="${y}" width="${xs(x0 + usedQ) - xs(x0)}" height="${H - mB - y}" fill="var(--off)" opacity=".9"/>`;
+    g += `<line x1="${xs(x0)}" x2="${xs(x0 + w)}" y1="${y}" y2="${y}" stroke="var(--off)" stroke-width="8"/>`;
     if (xs(x0 + w) - xs(x0) > 60) g += `<text x="${xs(x0) + 6}" y="${y - 8}">#${l.c.id} ${l.c.kind} ${fmt(w, 1)} @ ${usd(l.q.price)}</text>`;
     g += `<rect x="${xs(x0)}" y="${y - 6}" width="${xs(x0 + w) - xs(x0)}" height="${H - mB - y + 6}" fill="transparent"><title>Latent offer #${l.c.id} (${l.c.kind === "vault" ? "lending vault" : "loan collateral"}): ${fmt(w, 1)} WETH executable now at ${usd(l.q.price)}${usedQ > 0 ? `; ${fmt(usedQ, 1)} WETH filled by your buy` : ""}</title></rect>`;
     x0 += w;
@@ -392,7 +392,7 @@ function drawChart() {
   // pool curve (starts after latent depth used)
   let d = "";
   for (let i = 0; i <= 80; i++) { const q = (i / 80) * qMax; d += (i ? "L" : "M") + xs(q).toFixed(1) + "," + ys(marg(q)).toFixed(1); }
-  g += `<path d="${d}" fill="none" stroke="var(--amm)" stroke-width="2.5"/><path d="${d}" fill="none" stroke="transparent" stroke-width="16"><title>Uniswap pool: the price of the next WETH after buying the amount on the x-axis from the pool alone</title></path>`;
+  g += `<path d="${d}" fill="none" stroke="var(--pool)" stroke-width="3.5"/><path d="${d}" fill="none" stroke="transparent" stroke-width="16"><title>Uniswap pool: the price of the next WETH after buying the amount on the x-axis from the pool alone</title></path>`;
   const lq = qMax * 0.97;
   g += `<text x="${xs(lq) - 8}" y="${ys(marg(lq)) + 4}" text-anchor="end">${W < 520 ? "Pool price" : "Uniswap pool: price of the next WETH"}</text>`;
   g += `<line x1="${xs(size)}" x2="${xs(size)}" y1="${mT}" y2="${H - mB}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
@@ -501,7 +501,7 @@ function explainFor(id) {
   const changed = prem !== prevPrem ? ` Offer #1 re-prices from <b>${pct(prevPrem)}</b> to <b>${pct(prem)}</b> over the oracle.` : "";
   prevPrem = prem;
   if (id === "size") return explain("Buy size",
-    `Buying <b>${fmt(size, 1)} WETH</b>: ${fmt(P.latentQty, 1)} from latent offers (dark green) and ${fmt(P.ammQty, 1)} from the Uniswap pool (black line). Average price ${usd(P.total / size)}. Buying it all from the pool would cost ${usd(P.allAmm)}, so you save <b>${usd(saved)}</b>.`);
+    `Buying <b>${fmt(size, 1)} WETH</b>: ${fmt(P.latentQty, 1)} from latent offers (solid green) and ${fmt(P.ammQty, 1)} from the Uniswap pool (orange line). Average price ${usd(P.total / size)}. Buying it all from the pool would cost ${usd(P.allAmm)}, so you save <b>${usd(saved)}</b>.`);
   if (id === "util") {
     const u = +$("util").value;
     return explain("Vault utilisation",
@@ -521,7 +521,7 @@ function explainFor(id) {
 }
 for (const id of ["size", "util", "apr", "px"]) $(id).addEventListener("input", () => { render(); explainFor(id); });
 $("exX").addEventListener("click", () => { clearTimeout(exTimer); $("explain").hidden = true; });
-explain("How to read this", `The <b>black line</b> is the Uniswap pool: each extra WETH costs more. The <b>green bars</b> are latent offers from tokens still earning in a vault or loan. Your buy fills from the cheaper offers first. <b>Drag any slider</b> to see the offers re-price.`, matchMedia("(min-width: 701px)").matches);
+explain("How to read this", `The <b>orange line</b> is the Uniswap pool: each extra WETH costs more. The <b>green bars</b> are latent offers from tokens still earning in a vault or loan. Your buy fills from the cheaper offers first. <b>Drag any slider</b> to see the offers re-price.`, matchMedia("(min-width: 701px)").matches);
 $("run").addEventListener("click", cycle);
 $("drain").addEventListener("click", () => { $("util").value = 85; render(); });
 $("crash").addEventListener("click", () => { $("px").value = Math.max(1000, Math.round(+$("px").value * 0.75 / 10) * 10); render(); });
