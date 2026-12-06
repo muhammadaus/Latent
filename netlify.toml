@@ -1,13 +1,6 @@
-# Netlify: serves the static homepage in site/ (no build step).
-# Connect the repo in Netlify, or deploy with: npx netlify-cli deploy --dir site --prod
+# Netlify: serves the static homepage in site/ (no build step). Security headers live in site/_headers
+# so they apply to Git deploys and API/CLI uploads alike.
+# Deploy by connecting the repo in Netlify, or: npx netlify-cli deploy --dir site --prod
 [build]
   publish = "site"
   command = ""
-
-[[headers]]
-  for = "/*"
-  [headers.values]
-    X-Frame-Options = "DENY"
-    X-Content-Type-Options = "nosniff"
-    Referrer-Policy = "strict-origin-when-cross-origin"
-    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://testnet.hashio.io https://testnet.mirrornode.hedera.com; frame-ancestors 'none'"
