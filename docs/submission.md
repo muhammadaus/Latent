@@ -7,6 +7,8 @@ Everything for the submission form and the demo video. Deadline: **Sunday 6 Dece
 
 | File | Use it for |
 |---|---|
+| `logo-512.png` | Logo field (512×512) |
+| `cover-1280x720.png` | Cover image field (16:9) |
 | `slide-1.png` … `slide-6.png` | Cover image (slide 1), gallery, and the slides in the video. Source: [`slides.html`](submission/slides.html) (open it in a browser and press F11 to present) |
 | `site-hero.png` | The order-book simulator on the live site |
 | `site-live.png` | The live Hedera section: HCS decisions plus contract state, read in the browser |
