@@ -100,6 +100,32 @@ footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px
 footer p{color:#b7c9c0;font-size:15px;margin-top:6px}
 footer a{color:#3ddc97}
 .hi{color:var(--emd)}
+.live{background:#0a0a0a;color:#eafaf2}
+.live .lede{color:#b7c9c0}
+.live a{color:#3ddc97}
+.lg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;margin-top:22px}
+.lp{border:1.5px solid #2b4a3c;border-radius:6px;padding:18px;background:#04140d}
+.lp h3{color:#fff}
+.dec{border-top:1px solid #1d3a2d;padding:12px 0}
+.dec:first-of-type{border-top:0}
+.dec .h{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dec strong{font-size:17px;color:#fff}
+.dec p{font-size:15px;color:#cfe3da;margin-top:4px}
+.dec .meta{font-size:13px;color:#8fb0a2;overflow-wrap:anywhere}
+.pill{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#00a86b;color:#fff;white-space:nowrap}
+.pill.q{background:#1d3a2d;color:#cfe3da}
+.lt{width:100%;border-collapse:collapse;font-size:15px}
+.lt th{text-align:left;font-size:13px;color:#8fb0a2;font-weight:500;padding:6px 6px 6px 0;border-bottom:1px solid #2b4a3c}
+.lt td{padding:8px 6px 8px 0;border-bottom:1px solid #1d3a2d}
+.lt td.n{text-align:right;white-space:nowrap}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin-bottom:14px}
+.kv b{display:block;font-size:24px;font-weight:800;color:#fff;white-space:nowrap}
+.kv span{font-size:13px;color:#8fb0a2}
+.clist{columns:2;column-gap:24px;font-size:14px;margin:10px 0 0;padding:0;list-style:none}
+.clist li{break-inside:avoid;padding:3px 0}
+.status{font-size:13px;color:#8fb0a2;margin-top:10px}
+@media(max-width:900px){.lg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.clist{columns:1}}
 @media(max-width:900px){.sim,.g{grid-template-columns:minmax(0,1fr)}.chartbox{border-right:0;border-bottom:1.5px solid var(--ink)}.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){table.c{font-size:14px}table.c td{padding-right:4px}button.sm{padding:0 8px}.boxes,.qs,footer .cols{grid-template-columns:minmax(0,1fr)}.boxes>div{border-right:0;border-bottom:1.5px solid var(--ink)}.boxes>div:last-child{border-bottom:0}.fig{min-height:320px}}
 @media(prefers-reduced-motion:reduce){.entry.new{animation:none}}
@@ -109,6 +135,7 @@ footer a{color:#3ddc97}
 <nav><div class="wrap">
   <a class="mark" href="#top"><i></i>Latent</a>
   <a class="l" href="#book">Order book</a>
+  <a class="l" href="#live">Live on Hedera</a>
   <a class="l" href="#guardian">Guardian</a>
   <a class="l" href="#how">How it works</a>
   <a class="gh" href="https://github.com/muhammadaus/Latent">GitHub</a>
@@ -135,7 +162,25 @@ footer a{color:#3ddc97}
       <label for="px">ETH oracle price <output id="pxO"></output></label>
       <input type="range" id="px" min="1000" max="4000" step="10" value="3000">
       <table class="policy" id="policy" aria-label="Selling policy for offer 1"></table>
-      <p class="note">Runs in your browser with the same formulas as <a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/contracts/contracts/policies/OpportunityCostPolicy.sol">OpportunityCostPolicy.sol</a> and the solver's planner. Seeded demo market; not connected to a chain.</p>
+      <p class="note">Runs in your browser with the same formulas as <a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/contracts/contracts/policies/OpportunityCostPolicy.sol">OpportunityCostPolicy.sol</a> and the solver's planner. Simulated market for exploring the policy; the live Hedera deployment is in the next section.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band live" id="live"><div class="wrap">
+  <h2>Live on Hedera testnet</h2>
+  <p class="lede" style="margin-top:10px">Read from Hedera in your browser right now: the Guardian's decisions from its Hedera Consensus Service audit topic, and the offers and vault state from the deployed contracts. Every contract is source-verified on HashScan.</p>
+  <div class="lg">
+    <div class="lp">
+      <h3>Guardian decisions, from HCS topic <a href="https://hashscan.io/testnet/topic/0.0.11760206">0.0.11760206</a></h3>
+      <div id="decisions"><p class="status">Loading from the Hedera mirror node…</p></div>
+    </div>
+    <div class="lp">
+      <div class="kv" id="kv"><div><b>…</b><span>vault utilisation</span></div><div><b>…</b><span>seller reliability</span></div></div>
+      <table class="lt"><thead><tr><th>Offer</th><th>Status</th><th class="n">Left</th></tr></thead><tbody id="offers"><tr><td colspan="3" class="status">Loading from the contracts…</td></tr></tbody></table>
+      <h3 style="margin-top:18px">Verified contracts</h3>
+      <ul class="clist" id="clist"></ul>
+      <p class="status" id="lstatus"></p>
     </div>
   </div>
 </div></section>
@@ -396,6 +441,55 @@ $("commits").addEventListener("click", (e) => {
 const ro = new ResizeObserver(drawChart);
 ro.observe($("chart"));
 render();
+}
+
+{
+// Live data: Hedera mirror node (HCS messages) and the Hashio JSON-RPC relay (contract reads). Values from the
+// network are inserted as text only.
+const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1", RPC = "https://testnet.hashio.io/api", TOPIC = "0.0.11760206";
+const D = { registry: "0xc76590deabbc357dc25e55bb5621d6b997f1a57b", vault: "0x319cc179553a6a3c0c76bde2b5bb3136132014b5", seller: "0x1c98F9a665078d76A2a5C9482d9B52Bc96703e8c" };
+const C = [["LatentRegistry", D.registry], ["LatentSettlement", "0x45e2a3c1a6e8608c2cf0abc55dd6800e57875e8e"], ["OpportunityCostPolicy", "0xeb556cfe591cad368bd65eeeca76222af549721d"], ["ERC4626Adapter", "0xe3777e743e0aaba01117d80582aee888fcc0d6e2"], ["CollateralAdapter", "0xa3ace505ca1c05c6c7ee0d1583749ee69742b383"], ["Lending vault (demo)", D.vault], ["Lending market (demo)", "0xa165f817a5b7ccd6c567ae63f6a0ef473af2a774"], ["Oracle (demo)", "0x6b016af3cdf01f013451693f729e17fc07d51d22"], ["WETH (test token)", "0x3d6020620c5d58c3cda79e9092877dd50b6a7864"], ["USDC (test token)", "0x9bcfb5fe2e0f3ab26e659b8a75e3f2531eefe70e"]];
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); for (const c of kids) e.append(c); return e; };
+const link = (href, text) => el("a", { href }, text);
+const word = (n) => BigInt(n).toString(16).padStart(64, "0");
+const call = async (to, data) => { const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }) }); const j = await r.json(); if (!j.result) throw new Error("rpc"); return BigInt(j.result); };
+const whenText = (ts) => new Date(Number(ts.split(".")[0]) * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const clist = document.getElementById("clist");
+for (const [n, a] of C) clist.append(el("li", {}, link(`https://hashscan.io/testnet/contract/${a}`, n)));
+
+async function decisions() {
+  const box = document.getElementById("decisions");
+  try {
+    const r = await fetch(`${MIRROR}/topics/${TOPIC}/messages?order=desc&limit=10`);
+    const msgs = (await r.json()).messages || [];
+    box.replaceChildren();
+    if (!msgs.length) { box.append(el("p", { class: "status" }, "No decisions yet.")); return; }
+    for (const m of msgs) {
+      let j; try { j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.message), (c) => c.charCodeAt(0)))); } catch { continue; }
+      const d = j.decision || {};
+      const label = d.action === "commit" && (d.revokeIds || []).length ? `Re-price: revoke #${d.revokeIds.join(", #")}, offer ${Number(d.amount).toFixed(0)} WETH at +${(d.baseBps / 100).toFixed(2)}%` : d.action === "hold" ? "Hold" : String(d.action || "decision");
+      const head = el("div", { class: "h" }, el("strong", {}, label), el("span", { class: j.executed ? "pill" : "pill q" }, j.executed ? "executed on-chain" : "no transaction"));
+      const card = el("div", { class: "dec" }, head, el("p", {}, String(d.rationale || "")));
+      const meta = el("p", { class: "meta" }, `HCS message #${m.sequence_number} · ${whenText(m.consensus_timestamp)}`);
+      for (const [i, h] of (j.txs || []).entries()) { meta.append(i ? ", " : " · tx ", link(`https://hashscan.io/testnet/transaction/${h}`, String(h).slice(0, 10) + "…")); }
+      card.append(meta);
+      box.append(card);
+    }
+  } catch { box.replaceChildren(el("p", { class: "status" }, "Could not reach the Hedera mirror node. "), link(`https://hashscan.io/testnet/topic/${TOPIC}`, "Open the topic on HashScan")); }
+}
+
+async function state() {
+  const st = document.getElementById("lstatus"), body = document.getElementById("offers"), kv = document.getElementById("kv");
+  try {
+    const [util, rel, next] = await Promise.all([call(D.vault, "0x975e900e"), call(D.registry, "0x6539e9ec" + word(D.seller)), call(D.registry, "0x61b8ce8c")]);
+    kv.replaceChildren(el("div", {}, el("b", {}, (Number(util) / 100).toFixed(0) + "%"), el("span", {}, "vault utilisation")), el("div", {}, el("b", {}, (Number(rel) / 100).toFixed(0) + "%"), el("span", {}, "seller reliability")));
+    const ids = Array.from({ length: Number(next) - 1 }, (_, i) => i + 1);
+    const rows = await Promise.all(ids.map(async (id) => [id, await call(D.registry, "0x27507458" + word(id)), await call(D.registry, "0x0361bf14" + word(id))]));
+    body.replaceChildren(...rows.map(([id, live, rem]) => el("tr", {}, el("td", {}, `#${id}`), el("td", {}, live ? "live" : "revoked"), el("td", { class: "n" }, (Number(rem) / 1e18).toFixed(1) + " WETH"))));
+    st.textContent = `Read at ${new Date().toLocaleTimeString()} from chain 296 via the Hashio relay.`;
+  } catch { st.textContent = "Could not reach the Hedera relay right now."; }
+}
+decisions(); state();
 }
 </script>
 </body>
