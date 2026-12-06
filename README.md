@@ -12,7 +12,7 @@ Built for ETHGlobal **Agentic Markets** (3–10 December 2026). Partners: **Hede
 
 **Live demo:** [Latent homepage](https://claude.ai/artifact/Juy4fXSNYv5r3k9Rqk3j7w) ([`site/index.html`](site/index.html)): the order book
 and the Guardian running in the browser with the same policy and decision rules as the contracts and agent
-(simulated market, not connected to a chain).
+(simulated market, not connected to a chain). Hosting: [`netlify.toml`](netlify.toml) publishes `site/` with no build step.
 
 ```text
 $ ./scripts/e2e.sh
