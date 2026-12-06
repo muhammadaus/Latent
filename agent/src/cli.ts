@@ -11,7 +11,7 @@
  *      ENS_RPC_URL (Ethereum mainnet or Sepolia RPC for ENS lookups)
  */
 import { createPublicClient, formatEther, formatUnits, http, parseEther, parseUnits } from "viem";
-import { mainnet } from "viem/chains";
+import { mainnet, sepolia } from "viem/chains";
 import { latentRegistryAbi } from "./abis.ts";
 import { publishRecordsCalldata, resolveSeller, verifiedRefs } from "./ens.ts";
 import { loadDeployment } from "./deployment.ts";
@@ -46,7 +46,8 @@ async function main() {
   }
 
   if (cmd === "ens") {
-    const ens = createPublicClient({ chain: mainnet, transport: http(process.env.ENS_RPC_URL) });
+    // ENS_CHAIN=sepolia for names registered on the Sepolia ENS deployment
+    const ens = createPublicClient({ chain: process.env.ENS_CHAIN === "sepolia" ? sepolia : mainnet, transport: http(process.env.ENS_RPC_URL) });
     const seller = await resolveSeller(ens, args[0]);
     if (!seller) throw new Error(`${args[0]} does not resolve`);
     console.log(`${seller.name} -> ${seller.address}${seller.intent ? `\n  intent: "${seller.intent}"` : ""}`);
