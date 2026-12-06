@@ -5,9 +5,15 @@
  *   buy <amount> [maxPrice]        plan latent-first, execute legs with tryFill
  *   swap <usdcIn> <commitmentId>   one atomic v4 swap; the hook fills from the commitment first
  *   compile "<intent>"             natural language -> selling policy (Claude, or offline rules)
- * Env: LATENT_NETWORK (default localhost), LATENT_RPC_URL, LATENT_PRIVATE_KEY, ANTHROPIC_API_KEY (optional)
+ *   ens <name>                     resolve a seller's ENS name -> verified commitments on this chain
+ *   ens-publish <name> <ids> "<intent>"  unsigned resolver calldata to advertise commitments on ENS
+ * Env: LATENT_NETWORK (default localhost), LATENT_RPC_URL, LATENT_PRIVATE_KEY, ANTHROPIC_API_KEY (optional),
+ *      ENS_RPC_URL (Ethereum mainnet or Sepolia RPC for ENS lookups)
  */
-import { formatEther, formatUnits, parseEther, parseUnits } from "viem";
+import { createPublicClient, formatEther, formatUnits, http, parseEther, parseUnits } from "viem";
+import { mainnet } from "viem/chains";
+import { latentRegistryAbi } from "./abis.ts";
+import { publishRecordsCalldata, resolveSeller, verifiedRefs } from "./ens.ts";
 import { loadDeployment } from "./deployment.ts";
 import { clients } from "./chain.ts";
 import { loadBook, plan } from "./book.ts";
@@ -31,6 +37,25 @@ async function main() {
 
   const dep = loadDeployment();
   const { publicClient: pc, wallet } = clients(dep);
+
+  if (cmd === "ens-publish") {
+    const [name, ids = "1", ...intent] = args;
+    const refs = ids.split(",").map((id) => ({ chainId: dep.chainId, registry: dep.registry, id: BigInt(id) }));
+    console.log(`send to ${name}'s resolver (seller signs):\n${publishRecordsCalldata(name, refs, intent.join(" ") || undefined)}`);
+    return;
+  }
+
+  if (cmd === "ens") {
+    const ens = createPublicClient({ chain: mainnet, transport: http(process.env.ENS_RPC_URL) });
+    const seller = await resolveSeller(ens, args[0]);
+    if (!seller) throw new Error(`${args[0]} does not resolve`);
+    console.log(`${seller.name} -> ${seller.address}${seller.intent ? `\n  intent: "${seller.intent}"` : ""}`);
+    const { verified, rejected } = await verifiedRefs(seller, dep.chainId, dep.registry, async (id) =>
+      (await pc.readContract({ address: dep.registry, abi: latentRegistryAbi, functionName: "getCommitment", args: [id] })).seller);
+    console.log(`  verified commitments on ${dep.network}: ${verified.join(", ") || "none"}`);
+    rejected.forEach((r) => console.log(`  rejected #${r.id}: ${r.reason}`));
+    return;
+  }
   if (!dep.weth || !dep.usdc) throw new Error("this deployment has no demo pair; deploy with SEED=true");
   const pair = { asset: dep.weth, quoteToken: dep.usdc };
   const amm = await poolPrice(pc, dep);
