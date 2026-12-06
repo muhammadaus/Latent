@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Latent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<style>
+/* VOICE work: a product homepage that is also the demo
+   IDEA a medicine-box label: the policy printed as a dosage table, the order book as the contents
+   PICTURE live depth chart: pool curve vs latent commitments as flat shelves, the buy split drawn on it
+   COLOUR white, emerald #00a86b field, pale pink #ffd6e0 field, black; night #04140d
+   TYPE Schibsted Grotesk 800 for titles, Schibsted Grotesk text
+   LAYOUT laptop: chart 2/3 + controls 1/3 under a modest title; phone: title, chart, controls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0a0a0a,#eafaf2);--mute:light-dark(#4a5350,#9fb8ad);--em:#00a86b;--emd:light-dark(#007a4e,#3ddc97);--pink:light-dark(#ffd6e0,#3a1621);--line:light-dark(#d9dedc,#1d3a2d);--card:light-dark(#f4f7f5,#0a2118);--amm:light-dark(#0a0a0a,#eafaf2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-weight:800;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,52px)}
+h2{font-size:clamp(28px,3.2vw,40px)}
+h3{font-size:20px;letter-spacing:-.01em}
+p{margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding:12px max(5vw,16px)}
+.mark{font-weight:800;font-size:22px;letter-spacing:-.03em;text-decoration:none;display:flex;align-items:center;gap:8px;margin-right:auto}
+.mark i{width:18px;height:18px;background:var(--em);border-radius:3px;box-shadow:5px 5px 0 var(--pink)}
+nav a.l{text-decoration:none;font-weight:500}
+nav a.l:hover{color:var(--emd)}
+.gh{border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:700}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:end;margin-bottom:22px}
+.lede{color:var(--mute);font-size:17px;max-width:60ch}
+.sim{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.chartbox{border-right:1.5px solid var(--ink);display:flex;flex-direction:column}
+.fig{position:relative;min-height:400px;flex:1}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px "Schibsted Grotesk",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.result{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));border-top:1.5px solid var(--ink)}
+.result div{padding:12px 16px;border-right:1px solid var(--line)}
+.result div:last-child{border-right:0}
+.result b{display:block;font-size:clamp(20px,2.2vw,28px);font-weight:800;white-space:nowrap}
+.result span{font-size:13px;color:var(--mute)}
+.result .win{background:var(--em);color:#fff}
+.result .win span{color:#eafff5}
+.ctrl{padding:18px;display:flex;flex-direction:column;gap:16px;background:var(--card)}
+.ctrl label{display:flex;justify-content:space-between;gap:10px;font-weight:500;font-size:15px}
+.ctrl output{font-weight:800;white-space:nowrap}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--em);background:transparent}
+input[type=range]:focus-visible,button:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+.note{font-size:13px;color:var(--mute)}
+.policy{width:100%;border-collapse:collapse;font-size:14px}
+.policy td{padding:5px 0;border-bottom:1px solid var(--line)}
+.policy td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.policy tr.on td{color:var(--emd)}
+.pinkband{background:var(--pink)}
+.g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;margin-top:22px}
+.panel{background:var(--bg);border:1.5px solid var(--ink);border-radius:6px;padding:18px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{font:700 15px "Schibsted Grotesk",sans-serif;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--card)}
+button.go{background:var(--em);border-color:var(--em);color:#fff}
+button.go:hover{background:#00935e}
+button.sm{min-height:36px;padding:0 12px;font-size:13px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--em)}
+table.c{width:100%;border-collapse:collapse;font-size:15px}
+table.c th{text-align:left;font-size:13px;color:var(--mute);font-weight:500;padding:6px 6px 6px 0;border-bottom:1.5px solid var(--ink)}
+table.c td{padding:9px 6px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+table.c td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.tag.ok{background:var(--em);color:#fff;border-color:var(--em)}
+.tag.no{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.state{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-bottom:14px}
+.state div{border-left:4px solid var(--em);padding-left:10px}
+.state b{display:block;font-size:22px;font-weight:800;white-space:nowrap}
+.state span{font-size:13px;color:var(--mute)}
+.log{display:flex;flex-direction:column;gap:12px;max-height:520px;overflow:auto}
+.entry{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--bg)}
+.entry .h{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}
+.entry .h strong{font-size:17px}
+.entry p{font-size:15px}
+.entry .meta{font-size:13px;color:var(--mute);margin-top:6px;overflow-wrap:anywhere}
+.entry.new{animation:in .5s ease-out}
+@keyframes in{from{background:color-mix(in srgb,var(--em) 25%,var(--bg))}}
+.boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin-top:22px}
+.boxes>div{padding:20px;border-right:1.5px solid var(--ink)}
+.boxes>div:last-child{border-right:0}
+.boxes>div:nth-child(2){background:var(--em);color:#fff}
+.boxes>div:nth-child(2) a{color:#fff}
+.boxes p{margin-top:8px;font-size:15px}
+.qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:28px}
+.qs p{margin-top:6px;color:var(--mute);font-size:15px}
+footer{background:#0a0a0a;color:#eafaf2}
+footer .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:22px}
+footer p{color:#b7c9c0;font-size:15px;margin-top:6px}
+footer a{color:#3ddc97}
+.hi{color:var(--emd)}
+@media(max-width:900px){.sim,.g{grid-template-columns:minmax(0,1fr)}.chartbox{border-right:0;border-bottom:1.5px solid var(--ink)}.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){table.c{font-size:14px}table.c td{padding-right:4px}button.sm{padding:0 8px}.boxes,.qs,footer .cols{grid-template-columns:minmax(0,1fr)}.boxes>div{border-right:0;border-bottom:1.5px solid var(--ink)}.boxes>div:last-child{border-bottom:0}.fig{min-height:320px}}
+@media(prefers-reduced-motion:reduce){.entry.new{animation:none}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="mark" href="#top"><i></i>Latent</a>
+  <a class="l" href="#book">Order book</a>
+  <a class="l" href="#guardian">Guardian</a>
+  <a class="l" href="#how">How it works</a>
+  <a class="gh" href="https://github.com/muhammadaus/Latent">GitHub</a>
+</div></nav>
+
+<section class="band" id="top"><div class="wrap">
+  <div class="hero">
+    <h1>Liquidity that keeps earning until it trades</h1>
+    <p class="lede">Sellers offer tokens that stay in their lending vault or loan collateral. The price follows the opportunity cost of unwinding: utilisation, yield and health factor. Solvers and Uniswap v4 swaps fill from these offers before the pool.</p>
+  </div>
+
+  <div class="sim" id="book">
+    <div class="chartbox">
+      <div class="fig"><svg id="chart" role="img" aria-label="Price to buy WETH: pool curve versus latent offers"></svg></div>
+      <div class="result" id="result"></div>
+    </div>
+    <div class="ctrl">
+      <label for="size">Buy size <output id="sizeO"></output></label>
+      <input type="range" id="size" min="1" max="40" step="0.5" value="12">
+      <label for="util">Vault utilisation <output id="utilO"></output></label>
+      <input type="range" id="util" min="0" max="95" step="1" value="40">
+      <label for="apr">Vault supply yield <output id="aprO"></output></label>
+      <input type="range" id="apr" min="0" max="15" step="0.5" value="4">
+      <label for="px">ETH oracle price <output id="pxO"></output></label>
+      <input type="range" id="px" min="1000" max="4000" step="10" value="3000">
+      <table class="policy" id="policy" aria-label="Selling policy for offer 1"></table>
+      <p class="note">Runs in your browser with the same formulas as <a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/contracts/contracts/policies/OpportunityCostPolicy.sol">OpportunityCostPolicy.sol</a> and the solver's planner. Seeded demo market; not connected to a chain.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band pinkband" id="guardian"><div class="wrap">
+  <h2>The Guardian re-prices offers when the vault changes</h2>
+  <p class="lede" style="margin-top:10px">An AI agent watches the seller's positions, then holds, commits, revokes or rescues. Code-level guardrails cap what it can do. Every decision is written to a Hedera Consensus Service topic.</p>
+  <div class="g">
+    <div class="panel">
+      <div class="state" id="state"></div>
+      <div style="overflow-x:auto"><table class="c" id="commits"></table></div>
+      <div class="btns">
+        <button class="go" id="run">Run guardian cycle</button>
+        <button id="drain">Borrowers drain vault</button>
+        <button id="crash">ETH drops 25%</button>
+        <button id="reset">Reset</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="approve"> Human approval for actions above 10 WETH</label>
+    </div>
+    <div class="panel">
+      <h3>Decision log</h3>
+      <p class="note" style="margin:4px 0 12px">Rule-based decider, as in <a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/agent/src/guardian.ts">guardian.ts</a> without an API key. Transactions and HCS entries here are simulated.</p>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+  <h2>One transaction from vault to buyer</h2>
+  <div class="boxes">
+    <div><h3>Registry</h3><p>Sellers publish revocable commitments against a position. Encumbrance per position means the same tokens can't be offered twice. Fills, failures and revocations are public.</p></div>
+    <div><h3>Settlement</h3><p>Quote against the live policy, take payment, repay the seller's loan if asked, unwind the vault and check the buyer received the tokens. All or nothing. <a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/contracts/contracts/core/LatentSettlement.sol">Source</a></p></div>
+    <div><h3>Uniswap v4 hook</h3><p>In <code>beforeSwap</code>, fills from a commitment when the seller's price is at or below pool spot; the curve handles the rest. <a href="https://github.com/muhammadaus/Latent/blob/claude/affectionate-maxwell-umw9gb/contracts/contracts/hooks/LatentLiquidityHook.sol">Source</a></p></div>
+  </div>
+  <div class="qs">
+    <div><h3>Double counting</h3><p>Commitments can never exceed the position they point at.</p></div>
+    <div><h3>Reliability</h3><p><code>tryFill</code> records offers that could not deliver, at most once per block. Refusing on policy is not penalised.</p></div>
+    <div><h3>Economics</h3><p>Sellers keep the vault yield and earn a premium. Solvers get depth priced no worse than the pool.</p></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <h2>Built for ETHGlobal Agentic Markets</h2>
+  <div class="cols">
+    <div><h3>Hedera</h3><p>Guardian agent with guardrails and an HCS audit trail; contracts deploy through the Hashio relay.</p></div>
+    <div><h3>Uniswap Foundation</h3><p>v4 hook with custom accounting, tested against the real PoolManager.</p></div>
+    <div><h3>ENS</h3><p>Sellers found by name; commitment records verified against the name's address.</p></div>
+  </div>
+  <p style="margin-top:28px">Code, tests and the step-by-step test guide: <a href="https://github.com/muhammadaus/Latent">github.com/muhammadaus/Latent</a>. Unaudited hackathon code.</p>
+</div></footer>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 0) => n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const usd = (n) => "$" + fmt(n, 0);
+const LT = 0.825, POOL_X = 400, SPOT_PREMIUM = 1.0067;
+const DEF = { base: 10, kink: 8000, hiU: 50, yThr: 800, hiY: 100 };
+
+let S;
+function fresh() {
+  return {
+    vaultTotal: 100, coll: 10, debt: 9000, nextId: 3, tick: 0,
+    commits: [
+      { id: 1, kind: "vault", max: 20, filled: 0, live: true, repay: false, p: { ...DEF, minHF: 0, rescue: 0 } },
+      { id: 2, kind: "collateral", max: 5, filled: 0, live: true, repay: true, p: { ...DEF, minHF: 1.5, rescue: 1.25 } },
+    ],
+    log: [],
+  };
+}
+S = fresh();
+
+const util = () => +$("util").value / 100;
+const apr = () => +$("apr").value;
+const oracle = () => +$("px").value;
+const spot = () => oracle() * SPOT_PREMIUM;
+const hf = (coll, debt, px) => (debt <= 0 ? Infinity : (coll * px * LT) / debt);
+
+function premiumBps(p) {
+  let b = p.base;
+  if (util() * 10000 >= p.kink && p.hiU > b) b = p.hiU;
+  if (p.yThr && apr() * 100 >= p.yThr && p.hiY > b) b = p.hiY;
+  return b;
+}
+function available(c) { return c.kind === "vault" ? S.vaultTotal * (1 - util()) : S.coll; }
+function remaining(c) { return c.max - c.filled; }
+
+// Mirrors OpportunityCostPolicy.quote for the commitment's executable size.
+function quote(c) {
+  const x = Math.min(remaining(c), available(c));
+  if (!c.live || x <= 0) return { ok: false, x: 0, reason: "NOTHING_EXECUTABLE" };
+  const px = oracle();
+  if (c.kind === "vault") return { ok: true, x, price: px * (1 + premiumBps(c.p) / 1e4), reason: "OK" };
+  const before = hf(S.coll, S.debt, px);
+  const after = c.repay ? hf(S.coll - x, Math.max(0, S.debt - x * px), px) : hf(S.coll - x, S.debt, px);
+  if (c.p.rescue && before < c.p.rescue && after > before) return { ok: true, x, price: px, reason: "HEALTH_RESCUE" };
+  if (c.p.minHF && after < c.p.minHF) return { ok: false, x, reason: "HEALTH_TOO_LOW" };
+  return { ok: true, x, price: px * (1 + premiumBps(c.p) / 1e4), reason: "OK" };
+}
+
+// Pool: constant product seeded at spot. Latent-first plan: offers priced at or below spot, cheapest first.
+function plan(size) {
+  const s = spot(), X = POOL_X, Y = POOL_X * s;
+  const legs = S.commits.map((c) => ({ c, q: quote(c) })).filter((l) => l.q.ok && l.q.price <= s).sort((a, b) => a.q.price - b.q.price);
+  let left = size, latentCost = 0, latentQty = 0;
+  const used = [];
+  for (const l of legs) {
+    if (left <= 0) break;
+    const take = Math.min(left, l.q.x);
+    used.push({ id: l.c.id, qty: take, price: l.q.price });
+    latentCost += take * l.q.price; latentQty += take; left -= take;
+  }
+  const ammQty = Math.min(left, X * 0.9);
+  const ammCost = (Y * ammQty) / (X - ammQty);
+  const allAmm = (Y * Math.min(size, X * 0.9)) / (X - Math.min(size, X * 0.9));
+  return { used, latentQty, ammQty, total: latentCost + ammCost, allAmm, legs };
+}
+
+function drawChart() {
+  const s = $("chart"), W = s.clientWidth, H = s.clientHeight;
+  if (!W || !H) return;
+  const size = +$("size").value, P = plan(size), sp = spot();
+  const mL = W < 520 ? 52 : 64, mR = 18, mT = 26, mB = 40;
+  const qMax = 40, X = POOL_X, Y = X * sp;
+  const marg = (q) => (Y * X) / ((X - q) ** 2);
+  const yMin = oracle() * 0.99, yMax = Math.max(marg(qMax), sp * 1.02);
+  const xs = (q) => mL + (q / qMax) * (W - mL - mR);
+  const ys = (p) => mT + (1 - (p - yMin) / (yMax - yMin)) * (H - mT - mB);
+  let g = "";
+  const step = W < 520 ? 10 : 5;
+  for (let q = 0; q <= qMax; q += step) g += `<line x1="${xs(q)}" x2="${xs(q)}" y1="${mT}" y2="${H - mB}" stroke="var(--line)"/><text x="${xs(q)}" y="${H - mB + 20}" text-anchor="middle">${q}</text>`;
+  const span = yMax - yMin, pStep = span > 1200 ? 500 : span > 500 ? 200 : span > 250 ? 100 : 50;
+  for (let p = Math.ceil(yMin / pStep) * pStep; p <= yMax; p += pStep) g += `<line x1="${mL}" x2="${W - mR}" y1="${ys(p)}" y2="${ys(p)}" stroke="var(--line)"/><text x="${mL - 8}" y="${ys(p) + 5}" text-anchor="end">${W < 520 ? (p / 1000).toFixed(1) + "k" : usd(p)}</text>`;
+  g += `<text x="${W - mR}" y="${H - 6}" text-anchor="end">WETH bought</text>`;
+  // buy region
+  g += `<rect x="${xs(0)}" y="${mT}" width="${xs(Math.min(size, qMax)) - xs(0)}" height="${H - mT - mB}" fill="var(--em)" opacity=".08"/>`;
+  // latent shelves
+  let x0 = 0;
+  for (const l of P.legs) {
+    const w = l.q.x, y = ys(l.q.price);
+    const usedQ = (P.used.find((u) => u.id === l.c.id) || { qty: 0 }).qty;
+    g += `<rect x="${xs(x0)}" y="${y}" width="${xs(x0 + w) - xs(x0)}" height="${H - mB - y}" fill="var(--em)" opacity=".18"/>`;
+    if (usedQ > 0) g += `<rect x="${xs(x0)}" y="${y}" width="${xs(x0 + usedQ) - xs(x0)}" height="${H - mB - y}" fill="var(--em)" opacity=".55"/>`;
+    g += `<line x1="${xs(x0)}" x2="${xs(x0 + w)}" y1="${y}" y2="${y}" stroke="var(--emd)" stroke-width="4"/>`;
+    if (xs(x0 + w) - xs(x0) > 60) g += `<text x="${xs(x0) + 6}" y="${y - 8}">#${l.c.id} ${fmt(w, 1)} @ ${usd(l.q.price)}</text>`;
+    x0 += w;
+  }
+  // pool curve (starts after latent depth used)
+  let d = "";
+  for (let i = 0; i <= 80; i++) { const q = (i / 80) * qMax; d += (i ? "L" : "M") + xs(q).toFixed(1) + "," + ys(marg(q)).toFixed(1); }
+  g += `<path d="${d}" fill="none" stroke="var(--amm)" stroke-width="2.5"/>`;
+  const lq = qMax * 0.97;
+  g += `<text x="${xs(lq) - 8}" y="${ys(marg(lq)) + 4}" text-anchor="end">${W < 520 ? "Pool price" : "Uniswap pool, marginal price"}</text>`;
+  g += `<line x1="${xs(size)}" x2="${xs(size)}" y1="${mT}" y2="${H - mB}" stroke="var(--ink)" stroke-dasharray="4 4"/>`;
+  g += `<text x="${Math.min(xs(size) + 6, W - mR - 90)}" y="${mT + 4}">buy ${fmt(size, 1)}</text>`;
+  if (!P.legs.length) g += `<text x="${xs(qMax / 2)}" y="${ys((yMin + yMax) / 2)}" text-anchor="middle">No latent offer priced at or below pool spot</text>`;
+  s.innerHTML = g;
+}
+
+function render() {
+  $("sizeO").textContent = fmt(+$("size").value, 1) + " WETH";
+  $("utilO").textContent = $("util").value + "%";
+  $("aprO").textContent = fmt(apr(), 1) + "% APR";
+  $("pxO").textContent = usd(oracle());
+  const size = +$("size").value, P = plan(size);
+  const saved = P.allAmm - P.total;
+  $("result").innerHTML = [
+    [fmt(P.latentQty, 1) + " WETH", "from latent offers", true],
+    [fmt(P.ammQty, 1) + " WETH", "from the pool"],
+    [usd(P.total / size), "average price"],
+    [usd(Math.max(0, saved)), "saved vs pool only"],
+  ].map(([b, s, w]) => `<div class="${w ? "win" : ""}"><b>${b}</b><span>${s}</span></div>`).join("");
+  const c1 = S.commits.find((c) => c.kind === "vault" && c.live) || S.commits[0];
+  const prem = premiumBps(c1.p);
+  const rows = [
+    ["Base premium", c1.p.base, prem === c1.p.base],
+    [`Utilisation ≥ ${c1.p.kink / 100}%`, c1.p.hiU, prem === c1.p.hiU && prem !== c1.p.base],
+    [`Yield ≥ ${c1.p.yThr / 100}% APR`, c1.p.hiY, prem === c1.p.hiY && prem !== c1.p.hiU && prem !== c1.p.base],
+  ];
+  $("policy").innerHTML = `<caption class="note" style="text-align:left;padding-bottom:4px">Policy of offer #${c1.id} (vault)</caption>` +
+    rows.map(([k, v, on]) => `<tr class="${on ? "on" : ""}"><td>${k}</td><td>+${(v / 100).toFixed(2)}%</td></tr>`).join("");
+  const h = hf(S.coll, S.debt, oracle());
+  $("state").innerHTML = [
+    [fmt(S.vaultTotal, 0) + " WETH", "in the vault"],
+    [$("util").value + "%", "utilisation"],
+    [fmt(S.coll, 1) + " WETH", "collateral"],
+    [isFinite(h) ? h.toFixed(2) : "no debt", "health factor"],
+  ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+  $("commits").innerHTML = `<thead><tr><th>Offer</th><th>Position</th><th class="n">Left</th><th>Quote now</th><th></th></tr></thead><tbody>` +
+    S.commits.map((c) => {
+      const q = quote(c);
+      const status = !c.live ? `<span class="tag">revoked</span>` : q.ok ? `<span class="tag ok">${usd(q.price)}${q.reason === "HEALTH_RESCUE" ? " rescue" : ""}</span>` : `<span class="tag no">${q.reason.toLowerCase().replace(/_/g, " ")}</span>`;
+      return `<tr><td>#${c.id}</td><td>${c.kind}${c.repay ? ", repays debt" : ""}<br><span class="note">+${(c.p.base / 100).toFixed(2)}% base</span></td><td class="n">${fmt(remaining(c), 1)}</td><td>${status}</td><td>${c.live ? `<button class="sm" data-rv="${c.id}">Revoke</button>` : ""}</td></tr>`;
+    }).join("") + "</tbody>";
+  $("log").innerHTML = S.log.length ? S.log.map((e, i) => `<div class="entry ${i === 0 && e.fresh ? "new" : ""}">
+      <div class="h"><strong>${e.action}</strong><span class="tag ${e.blocked ? "no" : e.action === "hold" ? "" : "ok"}">${e.blocked ? "blocked" : e.action === "hold" ? "no change" : "executed"}</span></div>
+      <p>${e.why}</p>${e.notes.map((n) => `<p class="meta">Guardrail: ${n}</p>`).join("")}
+      <p class="meta">${e.meta}</p></div>`).join("") : `<p class="note">No cycles yet. Press Run guardian cycle, then try Borrowers drain vault.</p>`;
+  S.log.forEach((e) => (e.fresh = false));
+  drawChart();
+}
+
+// Guardian: decideWithRules + guard, ported from agent/src/guardian.ts
+function decide() {
+  const vault = S.commits.filter((c) => c.kind === "vault" && c.live);
+  const coll = S.commits.filter((c) => c.kind === "collateral" && c.live);
+  const h = hf(S.coll, S.debt, oracle()), u = util() * 1e4;
+  const base = { revoke: [], amount: 0, p: { ...DEF } };
+  if (isFinite(h) && h < 1.25 && !coll.some((c) => c.repay))
+    return { ...base, action: "rescue", kind: "collateral", amount: Math.min(S.coll * 0.5, S.coll), p: { ...DEF, base: 0, hiU: 0, hiY: 0 }, why: `Collateral health ${h.toFixed(3)} is below 1.25 with no repaying offer: offer collateral at oracle with debt repayment.` };
+  const stale = vault.filter((c) => u >= 8000 && c.p.base < 50);
+  if (stale.length)
+    return { ...base, action: "re-price", kind: "vault", revoke: stale.map((c) => c.id), amount: stale.reduce((a, c) => a + remaining(c), 0), p: { ...DEF, base: 50, hiU: 100, hiY: 150 }, why: `Vault utilisation ${(u / 100).toFixed(1)}% is at or above 80%, but offer ${stale.map((c) => "#" + c.id).join(", ")} charges only ${(stale[0].p.base / 100).toFixed(2)}% base. Revoke and re-offer at +0.50%.` };
+  if (!vault.length && S.vaultTotal * (1 - util()) > 0)
+    return { ...base, action: "commit", kind: "vault", amount: S.vaultTotal * 0.2, why: `No live vault offer and ${fmt(S.vaultTotal * (1 - util()), 1)} WETH withdrawable at ${(u / 100).toFixed(1)}% utilisation: offer 20% at standard premiums.` };
+  const hfTxt = isFinite(h) ? `health ${h.toFixed(2)}` : "no debt";
+  return { ...base, action: "hold", kind: "vault", why: `Offers match the vault: utilisation ${(u / 100).toFixed(0)}%, yield ${fmt(apr(), 1)}% APR, ${hfTxt}${coll.some((c) => c.repay) && isFinite(h) && h < 1.25 ? "; the repaying collateral offer already sells at oracle" : ""}.` };
+}
+function guard(d) {
+  const notes = [];
+  if (d.action === "hold") return { d, notes };
+  const balance = d.kind === "vault" ? S.vaultTotal : S.coll;
+  const already = S.commits.filter((c) => c.kind === d.kind && c.live && !d.revoke.includes(c.id)).reduce((a, c) => a + remaining(c), 0);
+  const cap = Math.max(0, balance * 0.3 - already);
+  if (d.amount > cap) { notes.push(`amount ${fmt(d.amount, 2)} capped to ${fmt(cap, 2)} (at most 30% of the position offered)`); d.amount = cap; }
+  if (d.amount <= 0) return { d, notes, blocked: "nothing left to offer under the 30% cap" };
+  if (d.amount > 10 && !$("approve").checked) return { d, notes, blocked: `${fmt(d.amount, 2)} WETH is above 10: needs human approval` };
+  return { d, notes };
+}
+function cycle() {
+  const { d, notes, blocked } = guard(decide());
+  const txs = [];
+  const hex = () => "0x" + Array.from({ length: 8 }, () => Math.floor(Math.random() * 16).toString(16)).join("") + "…";
+  if (!blocked && d.action !== "hold") {
+    for (const id of d.revoke) { S.commits.find((c) => c.id === id).live = false; txs.push(`revoke #${id} ${hex()}`); }
+    const id = S.nextId++;
+    S.commits.push({ id, kind: d.kind, max: d.amount, filled: 0, live: true, repay: d.action === "rescue", p: { ...d.p, minHF: d.kind === "collateral" ? 1.5 : 0, rescue: d.action === "rescue" ? 1.25 : 0 } });
+    txs.push(`commit #${id} ${hex()}`);
+  }
+  S.tick++;
+  const label = { hold: "Hold", commit: `Commit ${fmt(d.amount, 2)} WETH`, "re-price": `Re-price ${d.revoke.map((i) => "#" + i).join(", ")} → +0.50%`, rescue: `Rescue: offer ${fmt(d.amount, 2)} WETH collateral` }[d.action];
+  S.log.unshift({ fresh: true, action: label, why: d.why, notes, blocked, meta: `${blocked ? "Blocked: " + blocked + ". " : ""}${txs.length ? "Tx: " + txs.join(", ") + ". " : ""}Audit: HCS topic 0.0.demo #${S.tick} (simulated)` });
+  render();
+}
+
+for (const id of ["size", "util", "apr", "px"]) $(id).addEventListener("input", render);
+$("run").addEventListener("click", cycle);
+$("drain").addEventListener("click", () => { $("util").value = 85; render(); });
+$("crash").addEventListener("click", () => { $("px").value = Math.max(1000, Math.round(+$("px").value * 0.75 / 10) * 10); render(); });
+$("reset").addEventListener("click", () => { S = fresh(); $("util").value = 40; $("apr").value = 4; $("px").value = 3000; $("size").value = 12; $("approve").checked = false; render(); });
+$("commits").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-rv]"); if (!b) return;
+  const c = S.commits.find((x) => x.id === +b.dataset.rv); c.live = false;
+  S.tick++;
+  S.log.unshift({ fresh: true, action: `Seller revoked #${c.id}`, why: "Manual revocation by the seller. Commitments are soft: the seller can always withdraw.", notes: [], meta: "Not a Guardian decision." });
+  render();
+});
+const ro = new ResizeObserver(drawChart);
+ro.observe($("chart"));
+render();
+}
+</script>
+</body>
+</html>

@@ -10,6 +10,10 @@ in one transaction. An AI **Guardian** manages each seller's commitments as cond
 
 Built for ETHGlobal **Agentic Markets** (3–10 December 2026). Partners: **Hedera, Uniswap Foundation, ENS**.
 
+**Live demo:** [Latent homepage](https://claude.ai/artifact/Juy4fXSNYv5r3k9Rqk3j7w) ([`site/index.html`](site/index.html)): the order book
+and the Guardian running in the browser with the same policy and decision rules as the contracts and agent
+(simulated market, not connected to a chain).
+
 ```text
 $ ./scripts/e2e.sh
 latent advertised 25 WETH | executable now 25 WETH
