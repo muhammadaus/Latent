@@ -1,0 +1,52 @@
+[
+ {
+  "name": "MockOracle",
+  "address": "0x6b016af3cdf01f013451693f729e17fc07d51d22",
+  "creationTx": "0x94954ec5d34b8ac3bf45878f9d86a25d0763c25a2ed868d718b0547ebf39ebba"
+ },
+ {
+  "name": "LatentRegistry",
+  "address": "0xc76590deabbc357dc25e55bb5621d6b997f1a57b",
+  "creationTx": "0x8888f79075bfef26ee2667681d5e059b9a0645fec65f0311c3a6dde3fdbbf079"
+ },
+ {
+  "name": "LatentSettlement",
+  "address": "0x45e2a3c1a6e8608c2cf0abc55dd6800e57875e8e",
+  "creationTx": "0x54971a487014a2869cad1dc9c127028902ad7f5d375cb0fab77189a8a2c11685"
+ },
+ {
+  "name": "OpportunityCostPolicy",
+  "address": "0xeb556cfe591cad368bd65eeeca76222af549721d",
+  "creationTx": "0x4fdfe830fd74e3274557fad61cdee6bd15a235641670890105cfd4ceff7567aa"
+ },
+ {
+  "name": "ERC4626Adapter",
+  "address": "0xe3777e743e0aaba01117d80582aee888fcc0d6e2",
+  "creationTx": "0x718f908da93cba7b5c7064dd82304a39c08512fe53f536a77f83e69aba7cd0b6"
+ },
+ {
+  "name": "CollateralAdapter",
+  "address": "0xa3ace505ca1c05c6c7ee0d1583749ee69742b383",
+  "creationTx": "0x53917d0d7d06d748d6819f454a7621593cebcf123767ca2244cc9a56a9c4925e"
+ },
+ {
+  "name": "MockERC20",
+  "address": "0x3d6020620c5d58c3cda79e9092877dd50b6a7864",
+  "creationTx": "0x40cd8737524fedbed062b7cfb7900b07d4bff455bc0087bd304ff482e14c45a2"
+ },
+ {
+  "name": "MockERC20",
+  "address": "0x9bcfb5fe2e0f3ab26e659b8a75e3f2531eefe70e",
+  "creationTx": "0x42b306b89a87ade41289031760175ccec77f34675c69b6198cceaf7dedbc23cd"
+ },
+ {
+  "name": "MockLendingVault",
+  "address": "0x319cc179553a6a3c0c76bde2b5bb3136132014b5",
+  "creationTx": "0x1ee2716f9e4b6afb77a35583558fb40c5805b48fde8964090ed3850a49b94ea5"
+ },
+ {
+  "name": "MockLendingMarket",
+  "address": "0xa165f817a5b7ccd6c567ae63f6a0ef473af2a774",
+  "creationTx": "0xd2bbd9fb08359fe6670b00958652af2ab34bada3e2059bb563826dfe2281ae75"
+ }
+]

@@ -1,0 +1,19 @@
+{
+  "network": "hederaTestnet",
+  "chainId": 296,
+  "deployer": "0x1c98F9a665078d76A2a5C9482d9B52Bc96703e8c",
+  "fromBlock": 43999420,
+  "oracle": "0x6b016af3cdf01f013451693f729e17fc07d51d22",
+  "registry": "0xc76590deabbc357dc25e55bb5621d6b997f1a57b",
+  "settlement": "0x45e2a3c1a6e8608c2cf0abc55dd6800e57875e8e",
+  "policy": "0xeb556cfe591cad368bd65eeeca76222af549721d",
+  "erc4626Adapter": "0xe3777e743e0aaba01117d80582aee888fcc0d6e2",
+  "collateralAdapter": "0xa3ace505ca1c05c6c7ee0d1583749ee69742b383",
+  "seller": "0x1c98F9a665078d76A2a5C9482d9B52Bc96703e8c",
+  "weth": "0x3d6020620c5d58c3cda79e9092877dd50b6a7864",
+  "usdc": "0x9bcfb5fe2e0f3ab26e659b8a75e3f2531eefe70e",
+  "vault": "0x319cc179553a6a3c0c76bde2b5bb3136132014b5",
+  "market": "0xa165f817a5b7ccd6c567ae63f6a0ef473af2a774",
+  "commitments": ["1", "2", "3"],
+  "hcsTopic": "0.0.11760206"
+}

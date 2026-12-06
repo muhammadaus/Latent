@@ -63,7 +63,7 @@ async function main() {
   if (cmd === "book") {
     const size = parseEther(args[0] ?? "100");
     const book = await loadBook(pc, dep, pair, size);
-    console.log(`WETH/USDC   AMM (v4 pool) spot ${usd(amm)}`);
+    console.log(`WETH/USDC   ${dep.poolKey ? "AMM (v4 pool) spot" : "reference (oracle, no pool on this network)"} ${usd(amm)}`);
     console.log(`latent advertised ${formatEther(book.advertised)} WETH | executable now ${formatEther(book.executable)} WETH${book.untrusted ? ` | ${book.untrusted} commitment(s) skipped: adapter not trusted` : ""}`);
     for (const g of book.groups) console.log(`  position ${g.position.slice(0, 10)}… seller ${g.seller.slice(0, 10)}…  advertised ${formatEther(g.advertised)}  available ${formatEther(g.available)}  -> ${formatEther(g.executable)}`);
     for (const s of book.sources) console.log(`  #${s.id} ${s.ok ? `${usd(s.priceX18)} for ${formatEther(s.size)} WETH` : `rejected: ${s.reason}`}  reliability ${(s.reliabilityBps / 100).toFixed(0)}%`);

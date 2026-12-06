@@ -1,6 +1,6 @@
 /** Executes a plan: each latent leg via LatentSettlement.tryFill, or a whole order via the v4 hook. */
 import { encodeAbiParameters, maxUint256, parseEventLogs, type Address, type PublicClient, type WalletClient } from "viem";
-import { latentLiquidityHookAbi, latentSettlementAbi, mockERC20Abi, poolSwapTestAbi } from "./abis.ts";
+import { iPriceOracleAbi, latentLiquidityHookAbi, latentSettlementAbi, mockERC20Abi, poolSwapTestAbi } from "./abis.ts";
 import { bytes32ToString } from "./discovery.ts";
 import type { Deployment } from "./deployment.ts";
 import type { Leg } from "./planner.ts";
@@ -68,7 +68,12 @@ export async function swapViaHook(pc: PublicClient, wallet: WalletClient, dep: D
   };
 }
 
+/** Reference price for planning: the v4 pool's spot, or the oracle price where the deployment has no pool. */
 export async function poolPrice(pc: PublicClient, dep: Deployment): Promise<bigint> {
-  if (!dep.hook || !dep.poolKey || !dep.weth) throw new Error("deployment has no v4 pool");
-  return pc.readContract({ address: dep.hook, abi: latentLiquidityHookAbi, functionName: "poolPriceX18", args: [dep.poolKey, dep.weth] });
+  if (dep.hook && dep.poolKey && dep.weth) {
+    return pc.readContract({ address: dep.hook, abi: latentLiquidityHookAbi, functionName: "poolPriceX18", args: [dep.poolKey, dep.weth] });
+  }
+  if (!dep.weth || !dep.usdc) throw new Error("deployment has no WETH/USDC pair");
+  const oracle = await pc.readContract({ address: dep.settlement, abi: latentSettlementAbi, functionName: "oracle" });
+  return pc.readContract({ address: oracle, abi: iPriceOracleAbi, functionName: "priceX18", args: [dep.weth, dep.usdc] });
 }

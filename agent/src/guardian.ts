@@ -224,8 +224,10 @@ export async function runOnce(opts: { execute: boolean; approve: boolean }) {
   const chain = chainFor(dep);
   const pc = createPublicClient({ chain, transport: http() }) as PublicClient;
   const key = (process.env.LATENT_SELLER_KEY ?? (dep.chainId === 31337 ? HARDHAT_KEY_1 : undefined)) as `0x${string}` | undefined;
-  if (!key) throw new Error("set LATENT_SELLER_KEY (the seller's key; the guardian acts for the seller)");
-  const wallet = createWalletClient({ chain, transport: http(), account: privateKeyToAccount(key) });
+  if (!key && (opts.execute || !dep.seller)) throw new Error("set LATENT_SELLER_KEY (the seller's key; the guardian acts for the seller)");
+  // Without a key, a dry run observes the deployment's seller read-only (anyone can watch the agent reason).
+  const wallet = key ? createWalletClient({ chain, transport: http(), account: privateKeyToAccount(key) }) : undefined;
+  const sellerAddress = (wallet?.account.address ?? dep.seller) as Address;
   const cfg: GuardrailConfig = {
     maxFraction: Number(process.env.GUARDIAN_MAX_FRACTION ?? 0.3),
     approvalUnits: Number(process.env.GUARDIAN_APPROVAL_UNITS ?? 10),
@@ -233,14 +235,14 @@ export async function runOnce(opts: { execute: boolean; approve: boolean }) {
     approved: opts.approve,
   };
 
-  const obs = await observe(pc, dep, wallet.account.address);
+  const obs = await observe(pc, dep, sellerAddress);
   const proposed = hasClaudeCredentials() ? await decideWithClaude(obs) : decideWithRules(obs);
   const { decision, notes, blocked } = guard(proposed, obs, cfg);
   const acting = opts.execute && !blocked && decision.action !== "hold";
-  const txs = acting ? await execute(pc, wallet, dep, obs, decision, cfg.minHealthFactor) : [];
+  const txs = acting && wallet ? await execute(pc, wallet, dep, obs, decision, cfg.minHealthFactor) : [];
 
   const receipt = await recordDecision({
-    kind: "latent.guardian.decision", version: 1, chainId: dep.chainId, seller: wallet.account.address,
+    kind: "latent.guardian.decision", version: 1, chainId: dep.chainId, seller: sellerAddress,
     observationHash: keccak256(toHex(JSON.stringify(obs))), observation: { price: obs.oraclePrice, positions: obs.positions.map((p) => ({ k: p.kind, bal: p.balance, util: p.utilizationBps, hf: p.healthFactor, live: p.liveCommitments.map((c) => c.id) })) },
     decision: { ...decision }, guardrails: notes, blocked: blocked ?? null, executed: acting, txs,
   });
