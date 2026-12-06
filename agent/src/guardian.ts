@@ -10,6 +10,7 @@
  *   npx tsx src/guardian.ts              # dry run: observe + decide + audit, no transactions
  *   npx tsx src/guardian.ts --execute    # also send transactions (seller key required)
  *   npx tsx src/guardian.ts --execute --approve   # allow actions above the approval threshold
+ *   npx tsx src/guardian.ts --create-topic        # once: create the HCS audit topic (needs HEDERA_OPERATOR_*)
  *
  * Env: LATENT_NETWORK, LATENT_SELLER_KEY, GUARDIAN_MAX_FRACTION (0.3), GUARDIAN_APPROVAL_UNITS (10),
  *      GUARDIAN_MIN_HF (1.5), ANTHROPIC_API_KEY (optional), HEDERA_* / HCS_TOPIC_ID (optional)
@@ -28,7 +29,7 @@ import { loadDeployment, type Deployment } from "./deployment.ts";
 import { loadCommitments, type CommitmentView } from "./discovery.ts";
 import { applyGuardrails, encodePolicy, DEFAULT_POLICY, type PolicyParams } from "./policy.ts";
 import { hasClaudeCredentials, MODEL } from "./compiler.ts";
-import { recordDecision } from "./audit.ts";
+import { createAuditTopic, recordDecision } from "./audit.ts";
 
 // ------------------------------------------------------------------ observation
 
@@ -247,7 +248,9 @@ export async function runOnce(opts: { execute: boolean; approve: boolean }) {
   return { obs, proposed, decision, notes, blocked, txs, receipt };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes("--create-topic")) {
+  createAuditTopic().then((id) => console.log(`HCS topic created: ${id}  (export HCS_TOPIC_ID=${id})`), (e) => { console.error(e.message); process.exitCode = 1; });
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const execute = process.argv.includes("--execute");
   runOnce({ execute, approve: process.argv.includes("--approve") })
     .then((r) => {
