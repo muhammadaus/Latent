@@ -11,6 +11,7 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 contract MockLendingVault is ERC4626 {
     uint256 public borrowed;
     uint256 public maxSupplyRateBps = 1_500; // supply APR at 100% utilisation
+    bool public withdrawalsPaused; // models a paused/buggy vault whose maxWithdraw still looks fine
 
     constructor(IERC20 asset_) ERC20("Latent Mock Vault", "lmVAULT") ERC4626(asset_) {}
 
@@ -35,6 +36,15 @@ contract MockLendingVault is ERC4626 {
 
     function setMaxSupplyRateBps(uint256 bps) external {
         maxSupplyRateBps = bps;
+    }
+
+    function setWithdrawalsPaused(bool paused) external {
+        withdrawalsPaused = paused;
+    }
+
+    function _withdraw(address caller, address receiver, address owner, uint256 assets, uint256 shares) internal override {
+        require(!withdrawalsPaused, "PAUSED");
+        super._withdraw(caller, receiver, owner, assets, shares);
     }
 
     function utilizationBps() public view returns (uint256) {

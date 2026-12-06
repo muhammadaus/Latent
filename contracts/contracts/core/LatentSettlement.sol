@@ -37,6 +37,10 @@ contract LatentSettlement is ReentrancyGuard {
     bytes32 public constant EXCEEDS_REMAINING = "EXCEEDS_REMAINING";
     bytes32 public constant WITHDRAWAL_UNAVAILABLE = "WITHDRAWAL_UNAVAILABLE";
     bytes32 public constant PRICE_ABOVE_LIMIT = "PRICE_ABOVE_LIMIT";
+    bytes32 public constant EXECUTION_FAILED = "EXECUTION_FAILED";
+
+    /// @dev At most one recorded failure per commitment per block, so failures cannot be spammed.
+    mapping(uint256 => uint256) public lastFailureBlock;
 
     event Filled(
         uint256 indexed id,
@@ -49,7 +53,10 @@ contract LatentSettlement is ReentrancyGuard {
         bool debtRepaid
     );
 
+    event FillFailed(uint256 indexed id, address indexed buyer, bytes32 reason, bool recorded);
+
     error Rejected(bytes32 reason);
+    error OnlySelf();
     error PriceAboveLimit(uint256 priceX18, uint256 maxPriceX18);
 
     constructor(LatentRegistry registry_, IPriceOracle oracle_) {
@@ -92,14 +99,52 @@ contract LatentSettlement is ReentrancyGuard {
         if (!q.ok) revert Rejected(q.reason);
         if (q.priceX18 > maxPriceX18) revert PriceAboveLimit(q.priceX18, maxPriceX18);
         IERC20(registry.getCommitment(id).quoteToken).safeTransferFrom(msg.sender, address(this), q.quoteAmount);
-        _settle(id, assets, q, recipient);
+        _settle(id, assets, q, recipient, msg.sender);
         return q.quoteAmount;
+    }
+
+    /// @notice Like `fill`, but never reverts on a seller-side failure. Instead it refunds the buyer
+    ///         and records the failure against the seller's public reliability score.
+    /// @dev Classification of outcomes:
+    ///      - policy rejection (price/health): the seller's right under a soft commitment -> no penalty
+    ///      - WITHDRAWAL_UNAVAILABLE: advertised liquidity that cannot be delivered -> failure
+    ///      - payment pulled first, so if execution then reverts it can only be seller-side -> failure
+    ///      Buyer-side problems (no allowance/balance) revert the whole call and are never recorded.
+    function tryFill(uint256 id, uint256 assets, uint256 maxPriceX18, address recipient)
+        external
+        nonReentrant
+        returns (bool filled, bytes32 reason, uint256 paid)
+    {
+        Quote memory q = quote(id, assets);
+        if (!q.ok) {
+            if (q.reason == WITHDRAWAL_UNAVAILABLE) _recordFailure(id, q.reason);
+            else emit FillFailed(id, msg.sender, q.reason, false);
+            return (false, q.reason, 0);
+        }
+        if (q.priceX18 > maxPriceX18) return (false, PRICE_ABOVE_LIMIT, 0);
+
+        IERC20 quoteToken = IERC20(registry.getCommitment(id).quoteToken);
+        quoteToken.safeTransferFrom(msg.sender, address(this), q.quoteAmount);
+
+        try this.settleFromSelf(id, assets, q, recipient, msg.sender) {
+            return (true, OK, q.quoteAmount);
+        } catch {
+            quoteToken.safeTransfer(msg.sender, q.quoteAmount);
+            _recordFailure(id, EXECUTION_FAILED);
+            return (false, EXECUTION_FAILED, 0);
+        }
+    }
+
+    /// @dev External only so `tryFill` can isolate a revert; callable by this contract alone.
+    function settleFromSelf(uint256 id, uint256 assets, Quote memory q, address recipient, address buyer) external {
+        if (msg.sender != address(this)) revert OnlySelf();
+        _settle(id, assets, q, recipient, buyer);
     }
 
     // --------------------------------------------------------------- internal
 
     /// @dev Payment for `q.quoteAmount` must already be held by this contract.
-    function _settle(uint256 id, uint256 assets, Quote memory q, address recipient) internal {
+    function _settle(uint256 id, uint256 assets, Quote memory q, address recipient, address buyer) internal {
         LatentRegistry.Commitment memory c = registry.getCommitment(id);
         registry.recordFill(id, assets); // effects before interactions
 
@@ -114,7 +159,16 @@ contract LatentSettlement is ReentrancyGuard {
         }
         c.adapter.withdrawTo(c.seller, c.position, assets, recipient);
 
-        emit Filled(id, c.seller, msg.sender, recipient, assets, q.quoteAmount, q.priceX18, repays);
+        emit Filled(id, c.seller, buyer, recipient, assets, q.quoteAmount, q.priceX18, repays);
+    }
+
+    function _recordFailure(uint256 id, bytes32 reason) internal {
+        bool recorded = lastFailureBlock[id] != block.number;
+        if (recorded) {
+            lastFailureBlock[id] = block.number;
+            registry.recordFailure(id, reason);
+        }
+        emit FillFailed(id, msg.sender, reason, recorded);
     }
 
     function _context(uint256 id, LatentRegistry.Commitment memory c, uint256 assets, uint256 available)
